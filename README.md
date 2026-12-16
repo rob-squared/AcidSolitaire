@@ -25,4 +25,4 @@ Each folder has its own README with details.
 ## Notes
 
 - Search the code for `AUTO-FINISH WITH DECK` to find (or undo) the Solitaire auto-finish that also turns over the deck.
-- Android signing keys (`*.jks`, `*.keystore`) and `local.properties` are ignored by git on purpose — keep them out of the repo.
+- Android signing keys (`*.jks`, `*.keystore`) and `local.properties` are ignored by git.
