@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#000000">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="AcidSolitaire">
+  <meta name="description" content="AcidSolitaire Collection — Solitaire, Freecell and Spider.">
+  <title>AcidSolitaire Collection</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="icons/favicon.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="safe-probe"></div>
+
+  <!-- Background picture: two layers that cross-fade -->
+  <div id="wall"><div class="wall-layer" id="wallA"></div><div class="wall-layer" id="wallB"></div></div>
+
+  <!-- Game: the board canvas fills the screen; the toolbar sits on top of its bottom edge -->
+  <div id="game" class="hidden">
+    <canvas id="board" aria-label="Card table"></canvas>
+    <nav id="toolbar" aria-label="Game controls">
+      <button type="button" data-act="menu" data-label="Game|Collection" title="Game Collection (Esc)"><img src="img/btn_asc.png" alt="Game Collection"></button>
+      <button type="button" data-act="newGame" data-label="New|Game" class="keep" title="New Game (N)"><img src="img/btn_newgame.png" alt="New Game"></button>
+      <button type="button" data-act="restart" data-label="Restart|Game" title="Restart Current Game (R)"><img src="img/btn_restart.png" alt="Restart Current Game"></button>
+      <button type="button" data-act="settings" data-label="Settings" title="Settings and Stats"><img src="img/btn_info.png" alt="Settings and Stats"></button>
+      <button type="button" data-act="finder" data-label="Card|Finder" title="Card Finder (F)"><img src="img/btn_cardfinder.png" alt="Card Finder"></button>
+      <!-- The original art names are swapped: "btn_redo" is the orange arrow and "btn_undo" the red one. -->
+      <button type="button" data-act="redo" data-label="Redo|Move" title="Redo Move (Ctrl+Y)"><img src="img/btn_redo.png" alt="Redo Move"></button>
+      <button type="button" data-act="undo" data-label="Undo|Move" title="Undo Move (Ctrl+Z)"><img src="img/btn_undo.png" alt="Undo Move"></button>
+      <button type="button" data-act="hint" data-label="Sparkle|Hint" title="Sparkle Hint (H)"><img src="img/btn_hint.png" alt="Sparkle Hint"></button>
+    </nav>
+    <div id="floaters" aria-hidden="true"></div>
+  </div>
+
+  <!-- Game collection menu -->
+  <canvas id="menu" aria-label="Choose a game: AcidSpider (top), AcidSolitaire (left), AcidFreecell (right)"></canvas>
+
+  <!-- Settings and stats -->
+  <div id="sheet" class="hidden" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+    <div class="sheet-panel">
+      <header><button type="button" id="sheet-done">Done</button><h2 id="sheet-title">Settings</h2><span></span></header>
+      <div class="sheet-body"></div>
+    </div>
+  </div>
+
+  <!-- Card finder -->
+  <div id="finder" class="hidden" role="dialog" aria-modal="true" aria-label="Card Finder">
+    <div class="finder-panel">
+      <header><h2>Card Finder</h2><button type="button" data-close>Done</button></header>
+      <div class="grid"></div>
+    </div>
+  </div>
+
+  <!-- "Are you sure?" sheet for New Game and Restart -->
+  <div id="confirm" class="hidden" role="dialog" aria-modal="true">
+    <div class="confirm-panel">
+      <button type="button" id="confirm-yes">Deal A New Game</button>
+      <button type="button" id="confirm-no">Cancel</button>
+    </div>
+  </div>
+
+  <!-- Launch screen, as in the original -->
+  <div id="splash"><img class="logo" src="img/splash_logo.png" alt="AcidSolitaire"><img class="collection" src="img/splash_collection.png" alt="AcidSolitaire Collection"></div>
+
+  <input type="file" id="pickPhotos" accept="image/*" multiple hidden>
+  <input type="file" id="pickFolder" webkitdirectory directory multiple hidden>
+  <input type="file" id="pickBackup" accept=".xml,application/xml,text/xml" hidden>
+
+  <div id="loading">Loading…</div>
+
+  <script src="js/facts.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/wallpaper.js"></script>
+  <script src="js/backup.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/view.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>

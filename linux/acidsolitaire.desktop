@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=AcidSolitaire Collection
+GenericName=Card Games
+Comment=Solitaire, Freecell and Spider
+Exec=acidsolitaire
+Icon=acidsolitaire
+Terminal=false
+Categories=Game;CardGame;
+Keywords=solitaire;klondike;freecell;spider;cards;
+StartupWMClass=acidsolitaire

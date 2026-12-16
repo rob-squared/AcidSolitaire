@@ -1,0 +1,41 @@
+# ---- macOS / editors
+.DS_Store
+*.swp
+.vscode/
+
+# ---- iPhone / Mac (Xcode)
+ios-mac/build/
+ios-mac/DerivedData/
+xcuserdata/
+*.xcuserstate
+*.ipa
+*.xcarchive
+*.dSYM.zip
+
+# ---- Android (Android Studio / Gradle)
+android/.gradle/
+android/.idea/
+android/build/
+android/app/build/
+android/app/release/
+android/local.properties
+android/captures/
+android/.kotlin/
+*.apk
+*.aab
+*.iml
+# signing keys and their passwords never go in the repo
+*.jks
+*.keystore
+keystore.properties
+
+# ---- Windows (.NET)
+windows/bin/
+windows/obj/
+windows/publish/
+*.user
+.vs/
+
+# ---- Linux
+linux/*.deb
+__pycache__/

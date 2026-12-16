@@ -1,0 +1,249 @@
+#!/usr/bin/python3
+"""AcidSolitaire Collection for Linux (Ubuntu, Xubuntu and other GTK desktops).
+
+A small GTK window around the same game the web version runs, so the cards,
+sounds, win screen and settings all match the other platforms. Saved games,
+stats and settings live in ~/.local/share/acidsolitaire; the window remembers
+its size and position in ~/.config/acidsolitaire/window.json.
+"""
+import json
+import os
+import sys
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+try:
+    gi.require_version("WebKit2", "4.1")
+except ValueError:
+    gi.require_version("WebKit2", "4.0")      # Ubuntu 20.04 / older Xubuntu
+from gi.repository import Gdk, Gio, GLib, Gtk, WebKit2  # noqa: E402
+
+APP_ID = "com.redmercury.AcidSolitaire"
+NAME = "AcidSolitaire Collection"
+HERE = os.path.dirname(os.path.realpath(__file__))
+APP_DIR = os.path.join(HERE, "app")
+ICON = os.path.join(HERE, "icons", "acidsolitaire.png")
+DATA_DIR = os.path.join(GLib.get_user_data_dir(), "acidsolitaire")
+CACHE_DIR = os.path.join(GLib.get_user_cache_dir(), "acidsolitaire")
+CONFIG_DIR = os.path.join(GLib.get_user_config_dir(), "acidsolitaire")
+WINDOW_FILE = os.path.join(CONFIG_DIR, "window.json")
+IMAGE_TYPES = (".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".heic", ".heif", ".avif")
+
+# Tells the game it's running as a desktop app: Ogg sounds (always playable on Linux)
+# and no "install this web app" hints.
+BOOT_SCRIPT = "window.ACID_NATIVE = 'linux'; window.ACID_SOUND_EXT = 'ogg';"
+
+
+def load_window_state():
+    try:
+        with open(WINDOW_FILE, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def save_window_state(state):
+    try:
+        os.makedirs(CONFIG_DIR, exist_ok=True)
+        with open(WINDOW_FILE, "w", encoding="utf-8") as f:
+            json.dump(state, f)
+    except OSError:
+        pass
+
+
+class GameWindow(Gtk.ApplicationWindow):
+    def __init__(self, app):
+        super().__init__(application=app, title=NAME)
+        if os.path.exists(ICON):
+            self.set_icon_from_file(ICON)
+        self.set_size_request(360, 560)
+
+        # Remember the last size and position (only reused if it's still on a connected screen).
+        st = load_window_state()
+        self.set_default_size(int(st.get("width", 560)), int(st.get("height", 920)))
+        if "x" in st and "y" in st and self._on_screen(st["x"], st["y"]):
+            self.move(int(st["x"]), int(st["y"]))
+        else:
+            self.set_position(Gtk.WindowPosition.CENTER)
+        if st.get("maximized"):
+            self.maximize()
+        self._state = st
+        self._fullscreen = False
+        self.connect("configure-event", self._on_configure)
+        self.connect("window-state-event", self._on_window_state)
+        self.connect("delete-event", self._on_close)
+        self.connect("key-press-event", self._on_key)
+
+        # Persistent storage so saved games, stats and photos survive restarts.
+        manager = WebKit2.WebsiteDataManager(base_data_directory=DATA_DIR, base_cache_directory=CACHE_DIR)
+        context = WebKit2.WebContext.new_with_website_data_manager(manager)
+        context.set_cache_model(WebKit2.CacheModel.DOCUMENT_VIEWER)
+        context.connect("download-started", self._on_download)
+
+        content = WebKit2.UserContentManager()
+        content.add_script(WebKit2.UserScript.new(
+            BOOT_SCRIPT, WebKit2.UserContentInjectedFrames.TOP_FRAME,
+            WebKit2.UserScriptInjectionTime.START, None, None))
+
+        self.view = WebKit2.WebView(web_context=context, user_content_manager=content)
+        s = self.view.get_settings()
+        s.set_allow_file_access_from_file_urls(True)
+        s.set_allow_universal_access_from_file_urls(True)
+        s.set_enable_developer_extras("--debug" in sys.argv)
+        s.set_enable_write_console_messages_to_stdout("--debug" in sys.argv)
+        s.set_media_playback_requires_user_gesture(False)
+        s.set_enable_back_forward_navigation_gestures(False)
+        s.set_hardware_acceleration_policy(WebKit2.HardwareAccelerationPolicy.ON_DEMAND)
+        self.view.set_background_color(Gdk.RGBA(0, 0, 0, 1))
+        self.view.connect("context-menu", lambda *a: "--debug" not in sys.argv)   # no "Reload"/"Back" menu
+        self.view.connect("run-file-chooser", self._on_file_chooser)
+        self.view.connect("decide-policy", self._on_policy)
+        self.add(self.view)
+        self.view.load_uri(GLib.filename_to_uri(os.path.join(APP_DIR, "index.html"), None))
+        self.show_all()
+
+    # ------------------------------------------------------------ window memory
+
+    @staticmethod
+    def _on_screen(x, y):
+        display = Gdk.Display.get_default()
+        if display is None:
+            return False
+        for i in range(display.get_n_monitors()):
+            g = display.get_monitor(i).get_geometry()
+            if g.x - 50 <= x < g.x + g.width - 100 and g.y - 50 <= y < g.y + g.height - 100:
+                return True
+        return False
+
+    def _on_configure(self, *_):
+        if not self._state.get("maximized") and not self._fullscreen:
+            w, h = self.get_size()
+            x, y = self.get_position()
+            self._state.update(width=w, height=h, x=x, y=y)
+        return False
+
+    def _on_window_state(self, _w, event):
+        s = event.new_window_state
+        self._state["maximized"] = bool(s & Gdk.WindowState.MAXIMIZED)
+        self._fullscreen = bool(s & Gdk.WindowState.FULLSCREEN)
+        return False
+
+    def _on_close(self, *_):
+        save_window_state(self._state)
+        return False
+
+    def _on_key(self, _w, event):
+        if event.keyval == Gdk.KEY_F11:
+            if self._fullscreen:
+                self.unfullscreen()
+            else:
+                self.fullscreen()
+            return True
+        if event.keyval in (Gdk.KEY_q, Gdk.KEY_w) and event.state & Gdk.ModifierType.CONTROL_MASK:
+            self.close()
+            return True
+        return False
+
+    # ------------------------------------------------------------ files
+
+    def _on_file_chooser(self, _view, request):
+        """Photos: a normal multi-select picker. "Choose a Folder…": a folder picker; every picture
+        in that folder (and its subfolders) is handed to the game."""
+        mimes = request.get_mime_types() or []
+        wants_folder = request.get_select_multiple() and not mimes
+        if wants_folder:
+            dialog = Gtk.FileChooserNative.new("Choose a Folder of Pictures", self,
+                                               Gtk.FileChooserAction.SELECT_FOLDER, "Choose", "Cancel")
+            if dialog.run() == Gtk.ResponseType.ACCEPT:
+                folder = dialog.get_filename()
+                files = []
+                for root, _dirs, names in os.walk(folder):
+                    for n in sorted(names):
+                        if n.lower().endswith(IMAGE_TYPES) and not n.startswith("."):
+                            files.append(os.path.join(root, n))
+                    if len(files) >= 300:
+                        break
+                if files:
+                    name = json.dumps(os.path.basename(folder.rstrip(os.sep)) or "your folder")
+                    self._run_js(f"window.ACID_PICKED_FOLDER = {name};")
+                    request.select_files(files[:300])
+                    return True
+            request.cancel()
+            return True
+
+        backup = any("xml" in m for m in mimes)
+        dialog = Gtk.FileChooserNative.new("Choose a Backup" if backup else "Choose Photos", self,
+                                           Gtk.FileChooserAction.OPEN, "Open", "Cancel")
+        dialog.set_select_multiple(request.get_select_multiple())
+        flt = Gtk.FileFilter()
+        if backup:
+            flt.set_name("AcidSolitaire backups (*.xml)")
+            flt.add_pattern("*.xml")
+            flt.add_pattern("*.XML")
+        else:
+            flt.set_name("Pictures")
+            for ext in IMAGE_TYPES:
+                flt.add_pattern("*" + ext)
+                flt.add_pattern("*" + ext.upper())
+        dialog.add_filter(flt)
+        if dialog.run() == Gtk.ResponseType.ACCEPT:
+            request.select_files(dialog.get_filenames())
+        else:
+            request.cancel()
+        return True
+
+    def _on_download(self, _context, download):
+        """Backups are saved through a normal Save dialog."""
+        def decide(dl, suggested):
+            dialog = Gtk.FileChooserNative.new("Save Backup", self, Gtk.FileChooserAction.SAVE, "Save", "Cancel")
+            dialog.set_do_overwrite_confirmation(True)
+            dialog.set_current_name(suggested or "AcidSolitaire Backup.xml")
+            docs = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS) or GLib.get_home_dir()
+            dialog.set_current_folder(docs)
+            if dialog.run() == Gtk.ResponseType.ACCEPT:
+                dl.set_destination(GLib.filename_to_uri(dialog.get_filename(), None))
+            else:
+                dl.cancel()
+            return True
+        download.connect("decide-destination", decide)
+
+    def _on_policy(self, _view, decision, kind):
+        # Links to web pages (like the privacy policy) open in the normal browser.
+        if kind in (WebKit2.PolicyDecisionType.NAVIGATION_ACTION, WebKit2.PolicyDecisionType.NEW_WINDOW_ACTION):
+            uri = decision.get_navigation_action().get_request().get_uri()
+            if uri.startswith(("http://", "https://", "mailto:")):
+                Gio.AppInfo.launch_default_for_uri(uri, None)
+                decision.ignore()
+                return True
+        return False
+
+    def _run_js(self, code):
+        try:
+            self.view.evaluate_javascript(code, -1, None, None, None, None, None)
+        except (AttributeError, TypeError):
+            self.view.run_javascript(code, None, None, None)     # WebKit2GTK 4.0
+
+
+class App(Gtk.Application):
+    def __init__(self):
+        super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.FLAGS_NONE)
+        self.window = None
+
+    def do_activate(self):
+        # Opening it a second time just brings the existing window forward.
+        if self.window is None:
+            self.window = GameWindow(self)
+        self.window.present()
+
+
+def main():
+    GLib.set_prgname("acidsolitaire")
+    GLib.set_application_name(NAME)
+    os.makedirs(DATA_DIR, exist_ok=True)
+    return App().run([sys.argv[0]])
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,15 @@
+# Normalise line endings in text files; keep shell scripts and the Linux launcher Unix-style
+* text=auto
+*.sh text eol=lf
+linux/acidsolitaire text eol=lf
+gradlew text eol=lf
+*.bat text eol=crlf
+# binary assets
+*.png binary
+*.jpg binary
+*.caf binary
+*.wav binary
+*.mp3 binary
+*.ogg binary
+*.zlb binary
+*.jar binary

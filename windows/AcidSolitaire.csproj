@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>AcidSolitaire</AssemblyName>
+    <RootNamespace>AcidSolitaire</RootNamespace>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
+    <Product>AcidSolitaire Collection</Product>
+    <Company>robsquared</Company>
+    <Authors>robsquared</Authors>
+    <Copyright>Copyright (C) 2026 robsquared</Copyright>
+    <StartupObject>AcidSolitaire.Program</StartupObject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Original card art, buttons and backgrounds, embedded as WPF resources -->
+    <Resource Include="Assets\Images\*.png" />
+    <Resource Include="Assets\app.ico" />
+    <!-- Sounds are played from files next to the .exe -->
+    <Content Include="Assets\Sounds\*.wav" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="Assets\legal.txt" LogicalName="legal.txt" />
+    <!-- 500 facts for the win screen -->
+    <EmbeddedResource Include="Assets\facts.json" LogicalName="facts.json" />
+  </ItemGroup>
+
+</Project>

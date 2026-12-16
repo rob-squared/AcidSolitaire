@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Mac only. The App Sandbox makes the app eligible for the Mac App Store too; Developer ID builds work with it on. -->
+	<key>com.apple.security.app-sandbox</key>
+	<true/>
+	<!-- Read photo albums for random backgrounds. -->
+	<key>com.apple.security.personal-information.photos-library</key>
+	<true/>
+	<!-- Save and open XML backups through the standard Save/Open panels. -->
+	<key>com.apple.security.files.user-selected.read-write</key>
+	<true/>
+</dict>
+</plist>
