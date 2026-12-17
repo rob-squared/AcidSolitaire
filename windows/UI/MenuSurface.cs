@@ -76,7 +76,7 @@ public sealed class MenuSurface : FrameworkElement
         double tw = Math.Min(w * 0.8, 420), tth = tw * title.Height / Math.Max(title.Width, 1);
         dc.DrawImage(title, new Rect((w - tw) / 2, 24, tw, tth));
         var rm = Sprites.Get("redmercury_logo");
-        double rw = Math.Min(w * 0.45, 230), rh = rw * rm.Height / Math.Max(rm.Width, 1);
+        double rw = Math.Min(w * 0.86, 334), rh = rw * rm.Height / Math.Max(rm.Width, 1);   // image is trimmed to the logo, so this centres it
         dc.PushOpacity(0.85);
         dc.DrawImage(rm, new Rect((w - rw) / 2, h - rh - 20, rw, rh));
         dc.Pop();

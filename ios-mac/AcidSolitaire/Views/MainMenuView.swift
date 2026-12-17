@@ -34,7 +34,7 @@ struct MainMenuView: View {
                     Image("redmercury_logo")
                         .resizable()
                         .scaledToFit()
-                        .frame(maxWidth: min(geo.size.width * 0.45, 230))
+                        .frame(maxWidth: min(geo.size.width * 0.86, 334))   // image is trimmed to the logo, so this centres it
                         .opacity(0.85)
                         .padding(.bottom, 12)
                 }
