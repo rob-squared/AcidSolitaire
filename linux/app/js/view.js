@@ -665,7 +665,7 @@
       }
       const rm = img('redmercury_logo');
       if (rm.naturalWidth) {
-        const rw = Math.min(w * 0.45, 230), rh = rw * rm.naturalHeight / rm.naturalWidth;
+        const rw = Math.min(w * 0.86, 334), rh = rw * rm.naturalHeight / rm.naturalWidth;   // image is trimmed to the logo, so this centres it
         ctx.globalAlpha = 0.85;
         ctx.drawImage(rm, (w - rw) / 2, h - rh - 20, rw, rh);
         ctx.globalAlpha = 1;
