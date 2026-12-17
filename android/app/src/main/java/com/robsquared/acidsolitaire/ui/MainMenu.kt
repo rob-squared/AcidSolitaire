@@ -79,7 +79,7 @@ fun MainMenu(sound: SoundManager, onSelect: (GameKind) -> Unit) {
             )
             Box(Modifier.weight(1f))
             Image(
-                sprite("redmercury_logo"), contentDescription = "Red Mercury",
+                sprite("redmercury_logo"), contentDescription = "AcidSolitaire",
                 modifier = Modifier.padding(bottom = 28.dp).widthIn(max = minOf(w * 0.45f, 230.dp)).fillMaxWidth(),
                 contentScale = ContentScale.FillWidth, alpha = 0.85f,
             )

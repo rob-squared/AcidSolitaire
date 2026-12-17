@@ -71,7 +71,7 @@ public sealed class MenuSurface : FrameworkElement
         glow.GradientStops.Add(new GradientStop(Color.FromArgb(140, 0, 0, 0), 1));
         dc.DrawRectangle(glow, null, area);
 
-        // Collection title and Red Mercury logo
+        // Collection title and AcidSolitaire logo
         var title = Sprites.Get("title_collection");
         double tw = Math.Min(w * 0.8, 420), tth = tw * title.Height / Math.Max(title.Width, 1);
         dc.DrawImage(title, new Rect((w - tw) / 2, 24, tw, tth));

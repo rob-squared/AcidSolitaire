@@ -110,7 +110,7 @@ public sealed class MainWindow : Window
         if (!show) { _board.Focus(); _board.StartTitle(); }
     }
 
-    /// <summary>The original launch screen: red mercury at the top, the collection badge in the bottom-right corner.</summary>
+    /// <summary>The launch screen: the AcidSolitaire logo at the top, the collection badge in the bottom-right corner.</summary>
     private void BuildSplash()
     {
         var logo = new Image { Source = Sprites.Get("splash_logo"), Stretch = Stretch.Fill, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };

@@ -261,7 +261,7 @@ private const val BASE_SP = 100f
 
 // ------------------------------------------------------------------ splash
 
-/** The original launch screen: red mercury at the top, the collection badge in the bottom-right corner. */
+/** The launch screen: the AcidSolitaire logo at the top, the collection badge in the bottom-right corner. */
 @Composable
 fun SplashScreen(modifier: Modifier = Modifier) {
     BoxWithConstraints(modifier.background(Color.Black)) {

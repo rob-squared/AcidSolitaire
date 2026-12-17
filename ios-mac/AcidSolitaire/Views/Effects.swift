@@ -254,7 +254,7 @@ struct WinCrawlView: View {
 
 // MARK: - Splash
 
-/// The original launch screen: red mercury at the top, the collection badge in the bottom-right corner.
+/// The launch screen: the AcidSolitaire logo at the top, the collection badge in the bottom-right corner.
 struct SplashView: View {
     init() {}
 
