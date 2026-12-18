@@ -11,8 +11,8 @@ android {
     defaultConfig {
         applicationId = "com.robsquared.acidsolitaire"
         minSdk = 29
-        targetSdk = 35
-        versionCode = 81
+        targetSdk = 36
+        versionCode = 82
         versionName = "1.0"
     }
 
