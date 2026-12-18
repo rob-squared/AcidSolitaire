@@ -101,17 +101,20 @@ input[type=text] { font-size: 16px; padding: 9px 10px; border: 1px solid #ccc; b
 .seg button { flex: 1; border: 0; background: none; padding: 7px 4px; font-size: 14px; border-radius: 7px; cursor: pointer; color: #222; }
 .seg button.on { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.18); font-weight: 600; }
 
+/* The original yellow and orange box art, stretched like the iPhone version (same look on every platform). */
 .statcard {
-  border: 2px solid #555; border-radius: 16px; padding: 10px 18px; color: #8c8c8c; font-size: 21px;
-  background: radial-gradient(circle at 50% 45%, #ffffb0, #eeee22);
+  border-style: solid; border-width: 10px 18px; border-image: url(img/box_yellow.png) 24 fill / 24px stretch;
+  padding: 0; min-height: 170px; color: #8c8c8c; font-size: 21px;
+  display: flex; flex-direction: column; justify-content: center;
 }
 .statcard .row, .statbar { display: flex; justify-content: space-between; }
 .statcard .r, .statbar .r { text-align: right; }
 .statcard .c { text-align: center; }
 .statcard .big { text-align: center; font-size: 60px; font-weight: 500; line-height: 1.1; }
 .statbar {
-  margin: 6px 0 8px; padding: 6px 16px; border: 2px solid #553322; border-radius: 12px;
-  background: linear-gradient(#ff7a33, #e0471a); color: #fff; font-weight: 600;
+  margin: 6px 0 8px; padding: 0; min-height: 40px; align-items: center;
+  border-style: solid; border-width: 8px 16px; border-image: url(img/box_orange.png) 14 18 fill / 14px 18px stretch;
+  color: #fff; font-weight: 600;
 }
 table.stats { width: 100%; border-collapse: collapse; font-size: 14px; }
 table.stats td { padding: 6px 2px; border-bottom: 1px solid #eee; }
@@ -144,6 +147,21 @@ ul.unfinished .x { border: 0; background: none; color: #999; font-size: 15px; pa
 .cards img { width: 54px; height: 75px; }
 .about { display: flex; align-items: center; gap: 12px; }
 .about img { width: 64px; height: 64px; border-radius: 14px; }
+/* full-width row button (How to Play), styled like the About box */
+.navrow { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; text-align: left; font: inherit; font-size: 16px; color: inherit; cursor: pointer; margin-top: 10px; }
+.navrow img { width: 28px; height: 28px; }
+.navrow span:first-of-type { flex: 1; }
+.navrow .chev { color: #b0b0b8; font-size: 22px; line-height: 1; }
+.navrow:active { filter: brightness(.95); }
+/* How to Play page */
+.help { background: #fff; border-radius: 12px; padding: 4px 16px 14px; line-height: 1.45; }
+.help-h { display: flex; align-items: center; gap: 12px; font-size: 18px; margin: 22px 0 6px; }
+.help-h:first-child { margin-top: 12px; }
+.help-h img { width: 44px; height: 44px; }
+.help p { margin: 6px 0; }
+.help ul { margin: 4px 0; padding-left: 20px; }
+.help li { margin: 4px 0; }
+.back { margin: 8px 0 4px; font-size: 16px; }
 pre.legal { white-space: pre-wrap; font: 12px/1.4 -apple-system, "Segoe UI", sans-serif; color: #777; margin: 8px 4px; }
 
 /* ---------- card finder ---------- */

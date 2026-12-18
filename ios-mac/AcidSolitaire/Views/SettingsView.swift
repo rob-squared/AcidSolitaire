@@ -77,6 +77,11 @@ struct SettingsView: View {
                     } label: {
                         Label { Text("About") } icon: { Image("icon_about").resizable().frame(width: 28, height: 28) }
                     }
+                    NavigationLink {
+                        HelpView()
+                    } label: {
+                        Label { Text("How to Play") } icon: { Image("icon_help").resizable().frame(width: 28, height: 28) }
+                    }
                 }
             }
             .navigationTitle(game.kind.title)

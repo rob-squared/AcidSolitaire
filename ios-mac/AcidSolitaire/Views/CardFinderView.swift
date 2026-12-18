@@ -8,29 +8,40 @@ struct CardFinderView: View {
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 3), count: 13)
 
+    private struct Entry: Identifiable {
+        let id: Int
+        let suit: Suit
+        let rank: Int
+    }
+
+    /// Every card in suit order (clubs, diamonds, hearts, spades), ace to king.
+    private static let deck: [Entry] = Suit.allCases.flatMap { suit in
+        (1...13).map { rank in Entry(id: suit.rawValue * 13 + rank, suit: suit, rank: rank) }
+    }
+
     init() {}
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 LazyVGrid(columns: columns, spacing: 6) {
-                    ForEach(Suit.allCases, id: \.self) { suit in
-                        ForEach(1...13, id: \.self) { rank in
-                            let card = Card(id: 0, suit: suit, rank: rank, faceUp: true)
-                            Button {
-                                dismiss()
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                                    game.find(rank: rank, suit: suit)
-                                }
-                            } label: {
-                                Image(card.imageName(style: settings.cardStyle))
-                                    .resizable()
-                                    .interpolation(.high)
-                                    .aspectRatio(72.0 / 100.0, contentMode: .fit)
+                    // One list of all 52 cards, each with its own id. (Nesting a ForEach over ranks 1...13 inside one
+                    // over suits gave the four suits the same ids, so SwiftUI only drew the first suit.)
+                    ForEach(Self.deck) { entry in
+                        let card = Card(id: 0, suit: entry.suit, rank: entry.rank, faceUp: true)
+                        Button {
+                            dismiss()
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                                game.find(rank: entry.rank, suit: entry.suit)
                             }
-                            .buttonStyle(PressScaleStyle())
-                            .accessibilityLabel("\(card.rankName) of \(suit.imageName)")
+                        } label: {
+                            Image(card.imageName(style: settings.cardStyle))
+                                .resizable()
+                                .interpolation(.high)
+                                .aspectRatio(72.0 / 100.0, contentMode: .fit)
                         }
+                        .buttonStyle(PressScaleStyle())
+                        .accessibilityLabel("\(card.rankName) of \(entry.suit.imageName)")
                     }
                 }
                 .padding(8)

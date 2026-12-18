@@ -26,6 +26,8 @@
     <EmbeddedResource Include="Assets\legal.txt" LogicalName="legal.txt" />
     <!-- 500 facts for the win screen -->
     <EmbeddedResource Include="Assets\facts.json" LogicalName="facts.json" />
+    <!-- How to Play text -->
+    <EmbeddedResource Include="Assets\help.json" LogicalName="help.json" />
   </ItemGroup>
 
 </Project>

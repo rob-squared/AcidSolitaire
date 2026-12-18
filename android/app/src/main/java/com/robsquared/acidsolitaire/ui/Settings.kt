@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -100,7 +101,7 @@ import kotlinx.coroutines.launch
 
 private enum class Route(val title: String) {
     MAIN(""), STATS("Stats Details"), SELECT_GAME("Select Game"), UNFINISHED("Unfinished Games"),
-    BACKGROUND("Background"), ALBUMS("Choose Album"), GENERAL("General"), ABOUT("About"),
+    BACKGROUND("Background"), ALBUMS("Choose Album"), GENERAL("General"), ABOUT("About"), HELP("How to Play"),
 }
 
 /** The info-button screen: stats, game selection, settings, backup and about. */
@@ -148,6 +149,7 @@ fun SettingsScreen(game: GameController, onClose: () -> Unit) {
                     Route.ALBUMS -> AlbumPicker(game) { pop() }
                     Route.GENERAL -> GeneralSettings(game)
                     Route.ABOUT -> About()
+                    Route.HELP -> HowToPlay()
                 }
             }
         }
@@ -306,6 +308,7 @@ private fun MainSettings(game: GameController, push: (Route) -> Unit) {
 
         SectionHeader("Other Stuff")
         NavRow("About", icon = sprite("icon_about")) { push(Route.ABOUT) }
+        NavRow("How to Play", icon = sprite("icon_help")) { push(Route.HELP) }
     }
 
     pendingRestore?.let { data ->
@@ -333,18 +336,18 @@ private fun MainSettings(game: GameController, push: (Route) -> Unit) {
 private fun StatsCard(game: GameController) {
     val s = game.stats.stats(game.kind)
     val gray = Color(0xFF8C8C8C)
-    val shape = RoundedCornerShape(16.dp)
     Column(Modifier.padding(horizontal = 12.dp)) {
+        // The original yellow box art, stretched like the iPhone version (same look on every platform).
+        // heightIn(min=…) rather than a fixed height, so larger system text grows the box instead of crowding it.
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(190.dp)
-                .clip(shape)
-                .background(Brush.radialGradient(listOf(Color(0xFFFFFFB0), Color(0xFFEEEE22))))
-                .border(2.dp, Color(0xFF555555), shape)
-                .padding(horizontal = 18.dp, vertical = 10.dp)
+                .heightIn(min = 190.dp)
+                .nineSlice(sprite("box_yellow"), 24, 24, 24, 24)
+                .padding(horizontal = 18.dp, vertical = 10.dp),
+            contentAlignment = Alignment.Center,
         ) {
-            Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Row(Modifier.fillMaxWidth()) {
                     Column(Modifier.weight(1f)) {
                         Text("Won", color = gray, fontSize = 22.sp)
@@ -360,14 +363,13 @@ private fun StatsCard(game: GameController) {
             }
         }
         Spacer(Modifier.height(6.dp))
+        // The original orange box art. Equal padding above and below, centred, and free to grow with the text size.
         Row(
             Modifier
                 .fillMaxWidth()
-                .height(56.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(Brush.verticalGradient(listOf(Color(0xFFFF7A33), Color(0xFFE0471A))))
-                .border(2.dp, Color(0xFF553322), RoundedCornerShape(12.dp))
-                .padding(horizontal = 16.dp),
+                .heightIn(min = 56.dp)
+                .nineSlice(sprite("box_orange"), 18, 14, 18, 14)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
@@ -701,6 +703,45 @@ private fun About() {
                 legal, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+    }
+}
+
+// ------------------------------------------------------------------ how to play
+
+/** "How to Play": the rules of Klondike, Spider and Freecell, from res/raw/help.json (the same text every platform shows). */
+@Composable
+private fun HowToPlay() {
+    val context = LocalContext.current
+    val blocks = remember {
+        runCatching {
+            val id = context.resources.getIdentifier("help", "raw", context.packageName)
+            val arr = org.json.JSONArray(context.resources.openRawResource(id).bufferedReader().use { it.readText() })
+            List(arr.length()) { arr.getJSONObject(it) }
+        }.getOrDefault(emptyList())
+    }
+    ScrollPage {
+        Column(Modifier.padding(horizontal = 20.dp)) {
+            blocks.forEachIndexed { i, b ->
+                when {
+                    b.has("h") -> Row(
+                        Modifier.padding(top = if (i == 0) 12.dp else 22.dp, bottom = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (b.has("game")) {
+                            Image(sprite("logo_" + b.getString("game")), contentDescription = null, modifier = Modifier.size(44.dp))
+                            Spacer(Modifier.width(12.dp))
+                        }
+                        Text(b.getString("h"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    }
+                    b.has("p") -> Text(b.getString("p"), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 4.dp))
+                    b.has("li") -> Row(Modifier.padding(start = 4.dp, top = 3.dp, bottom = 3.dp)) {
+                        Text("•", style = MaterialTheme.typography.bodyMedium)
+                        Spacer(Modifier.width(8.dp))
+                        Text(b.getString("li"), style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
         }
     }
 }

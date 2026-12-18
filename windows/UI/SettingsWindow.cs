@@ -145,15 +145,10 @@ public sealed class SettingsWindow : Window
         inner.Children.Add(new TextBlock { Text = "Win Percentage", FontSize = 20, Foreground = gray, HorizontalAlignment = HorizontalAlignment.Center });
         inner.Children.Add(_percent);
 
-        _stack.Children.Add(new Border
-        {
-            Background = new RadialGradientBrush(Color.FromRgb(255, 255, 176), Color.FromRgb(238, 238, 34)),
-            BorderBrush = new SolidColorBrush(Color.FromRgb(85, 85, 85)),
-            BorderThickness = new Thickness(2),
-            CornerRadius = new CornerRadius(16),
-            Padding = new Thickness(18, 10, 18, 10),
-            Child = inner,
-        });
+        // The original yellow and orange box art, stretched like the iPhone version (same look on every platform).
+        var card = NineSlice.Wrap(inner, Sprites.Get("box_yellow"), 24, 24, 24, 24, new Thickness(18, 10, 18, 10));
+        card.MinHeight = 190;
+        _stack.Children.Add(card);
 
         var bar = new Grid();
         bar.ColumnDefinitions.Add(new ColumnDefinition());
@@ -168,16 +163,10 @@ public sealed class SettingsWindow : Window
         Grid.SetColumn(gr, 1);
         bar.Children.Add(gl);
         bar.Children.Add(gr);
-        _stack.Children.Add(new Border
-        {
-            Background = new LinearGradientBrush(Color.FromRgb(255, 122, 51), Color.FromRgb(224, 71, 26), 90),
-            BorderBrush = new SolidColorBrush(Color.FromRgb(85, 51, 34)),
-            BorderThickness = new Thickness(2),
-            CornerRadius = new CornerRadius(12),
-            Padding = new Thickness(16, 6, 16, 6),
-            Margin = new Thickness(0, 6, 0, 6),
-            Child = bar,
-        });
+        var barBox = NineSlice.Wrap(bar, Sprites.Get("box_orange"), 18, 14, 18, 14, new Thickness(16, 8, 16, 8));
+        barBox.MinHeight = 56;
+        barBox.Margin = new Thickness(0, 6, 0, 6);
+        _stack.Children.Add(barBox);
 
         _stack.Children.Add(Row(Btn("Stats Details…", () => new StatsWindow(_game) { Owner = this }.ShowDialog())));
     }
@@ -473,6 +462,21 @@ public sealed class SettingsWindow : Window
         }
         catch { }
         _stack.Children.Add(new TextBlock { Text = legal, TextWrapping = TextWrapping.Wrap, Foreground = Brushes.DimGray, FontSize = 11.5, Margin = new Thickness(0, 8, 0, 0) });
+
+        // Full-width "How to Play" button under About.
+        var label = new StackPanel { Orientation = Orientation.Horizontal };
+        label.Children.Add(new System.Windows.Controls.Image { Source = Sprites.Get("icon_help"), Width = 28, Height = 28, Margin = new Thickness(0, 0, 10, 0) });
+        label.Children.Add(new TextBlock { Text = "How to Play", FontSize = 14, VerticalAlignment = VerticalAlignment.Center });
+        var help = new Button
+        {
+            Content = label,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            HorizontalContentAlignment = HorizontalAlignment.Left,
+            Padding = new Thickness(10, 6, 10, 6),
+            Margin = new Thickness(0, 14, 0, 0),
+        };
+        help.Click += (_, _) => new HelpWindow { Owner = this }.ShowDialog();
+        _stack.Children.Add(help);
     }
 
     // ------------------------------------------------------------ refresh

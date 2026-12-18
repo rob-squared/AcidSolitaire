@@ -206,8 +206,22 @@
       </div>
       <pre class="legal">${esc(LEGAL)}</pre>
       <div class="note">Keyboard: Ctrl/⌘+Z undo · Ctrl+Y or ⇧⌘Z redo · N new game · H hint · F card finder · Esc game collection</div>
+      <button type="button" class="group navrow" data-do="help"><img src="img/icon_help.png" alt=""><span>How to Play</span><span class="chev">›</span></button>
     `;
     Object.assign($('#preview').style, Wallpaper.previewCss());
+  }
+
+  /** "How to Play": the rules of Klondike, Spider and Freecell (js/help.js), shown in the settings sheet. */
+  function showHelp() {
+    $('#sheet-title').textContent = 'How to Play';
+    const html = (window.ACID_HELP || []).map((b) => {
+      if (b.h) return `<h4 class="help-h">${b.game ? `<img src="img/logo_${b.game}.png" alt="">` : ''}<span>${esc(b.h)}</span></h4>`;
+      if (b.p) return `<p>${esc(b.p)}</p>`;
+      if (b.li) return `<li>${esc(b.li)}</li>`;
+      return '';
+    }).join('').replace(/(<li>.*?<\/li>)+/g, (m) => `<ul>${m}</ul>`);
+    $('#sheet .sheet-body').innerHTML = `<button type="button" class="link back" data-do="helpBack">‹ Back</button><div class="help">${html}</div>`;
+    $('#sheet .sheet-body').scrollTop = 0;
   }
 
   async function onSheetClick(e) {
@@ -233,6 +247,12 @@
     }
     if (t.dataset.remove) { Stats.removeUnfinished(Game.kind, +t.dataset.remove); renderSettings(); return; }
     switch (t.dataset.do) {
+      case 'help': showHelp(); return;
+      case 'helpBack':
+        $('#sheet-title').textContent = E.KINDS[Game.kind].title;
+        renderSettings();
+        $('#sheet .sheet-body').scrollTop = $('#sheet .sheet-body').scrollHeight;
+        return;
       case 'resetStats':
         if (confirm(`Reset all ${E.KINDS[statsKind].short} stats? This can't be undone.`)) { Stats.reset(statsKind); renderSettings(); }
         break;
