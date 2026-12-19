@@ -1,0 +1,9 @@
+{
+  "id" : "7d44c813-7265-470c-a8a6-2ff64a51a095",
+  "targets" : [
+    {
+      "id" : "eefb290f-190a-4235-ad25-6a0ba0696bbd",
+      "name" : "AcidSolitaire"
+    }
+  ]
+}
