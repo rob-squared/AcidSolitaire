@@ -1,0 +1,8 @@
+{
+  "_comment": "Copy these from Partner Center: your app > Product management > Product identity. They must match exactly or the Store rejects the upload.",
+  "identityName": "PASTE Package/Identity/Name HERE",
+  "publisher": "CN=PASTE Package/Identity/Publisher HERE",
+  "publisherDisplayName": "robsquared",
+  "displayName": "AcidSolitaire Collection",
+  "description": "Klondike, Spider and Freecell solitaire, recreated from the original AcidSolitaire."
+}
