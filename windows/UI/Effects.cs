@@ -10,6 +10,50 @@ namespace AcidSolitaire.UI;
 /// </summary>
 public static class EffectSpec
 {
+    // Sparkle Hint, matched to a recording of the original: the card to move gets a thin green outline, and
+    // a little group of yellow stars bursts from its top-left corner, flies over the cards in an arc and
+    // settles into a glow on the top-left corner of where it goes. Loops until the next move.
+    public static readonly Color HintGreen = Color.FromRgb(0x33, 0xEE, 0x33);
+    public const double HintPeriod = 1.1, HintFlight = 0.55, HintLag = 0.07, HintArc = 2.2;
+    public static readonly double[] HintOffsets = { 0, 0.14, -0.12 };
+
+    /// <summary>One hint star. Glint: drawn with the sparkle2 art, else sparkle.</summary>
+    public readonly record struct HintStar(bool Glint, double X, double Y, double Size, double Alpha, double Rotation, double Glow);
+
+    public static List<HintStar> HintStars(double t, double x0, double y0, double x1, double y1, double cw, double ch)
+    {
+        double tc = t % HintPeriod;
+        var output = new List<HintStar>(5);
+        static double Ease(double u) => u * u * (3 - 2 * u);
+        // the burst at the card being moved
+        if (tc < 0.25) output.Add(new HintStar(false, x0, y0, cw * (0.3 + 0.5 * tc / 0.25), 1 - tc / 0.25, 0, cw * 0.3));
+        double len = Math.Sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0));
+        if (len > 1)
+        {
+            // higher arcs for longer sideways trips; never above the top of the board
+            double lift = Math.Min(HintArc * ch, 0.6 * Math.Abs(x1 - x0) + 0.8 * ch);
+            double cx = (x0 + x1) / 2, cy = Math.Max(0, Math.Min(y0, y1) - lift);
+            for (int k = 0; k < HintOffsets.Length; k++)
+            {
+                double u = (tc - k * HintLag) / HintFlight;
+                if (u < 0 || u > 1) continue;
+                double e = Ease(u), a = 1 - e;
+                double x = a * a * x0 + 2 * a * e * cx + e * e * x1;
+                double y = a * a * y0 + 2 * a * e * cy + e * e * y1;
+                double s = Math.Sin(Math.PI * u) * HintOffsets[k] * cw;      // spread out mid-flight, together at both ends
+                output.Add(new HintStar(true, x - (y1 - y0) / len * s, y + (x1 - x0) / len * s,
+                    cw * 0.42 * (0.85 + 0.25 * Math.Sin(tc * 25 + k * 2)), 1, tc * 6 + k, cw * 0.32));
+            }
+        }
+        // the glow where it lands
+        if (tc > 0.5)
+        {
+            double a = tc < 0.6 ? (tc - 0.5) / 0.1 : Math.Max(0, 1 - (tc - 0.6) / 0.5);
+            output.Add(new HintStar(true, x1, y1, cw * 0.6, a, tc * 3, cw * 0.5));
+        }
+        return output;
+    }
+
     // Title letters drop in one at a time and bounce into place.
     public const double TitleStagger = 0.09;
     public const double TitleDuration = 0.6;

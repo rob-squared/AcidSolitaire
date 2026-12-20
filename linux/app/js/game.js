@@ -12,6 +12,8 @@
     redoStack: [],
     hintIds: new Set(),
     hintTarget: null,
+    hintCard: null,      // the card the hint outlines (the first card of the run to move); null = tap the deck
+    hintSeq: 0,          // bumps on every new hint so the star animation restarts
     foundIds: new Set(),
     showWin: false,
     movesStatus: 'normal',       // 'normal' | 'oneLeft' | 'none'
@@ -176,9 +178,11 @@
     } else {
       return;
     }
-    Sound.play('tick');
+    // Like the original: the hint stays up until the next move (or undo, new game…), with its own sound.
+    G.hintCard = m ? E.pile(G.board, m.from)[m.index].id : null;
+    G.hintSeq++;
+    Sound.play('hint');
     notify();
-    hintTimer = setTimeout(() => { clearHint(); notify(); }, 2200);
   }
 
   function find(rank, suit) {
@@ -275,7 +279,7 @@
   }
   function clearHint() {
     clearTimeout(hintTimer); hintTimer = null;
-    G.hintIds = new Set(); G.hintTarget = null;
+    G.hintIds = new Set(); G.hintTarget = null; G.hintCard = null;
   }
 
   // ---------------------------------------------------------------- time

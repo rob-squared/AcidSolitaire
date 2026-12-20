@@ -9,6 +9,7 @@ enum class SoundEffect(val resName: String) {
     // the low plink as it lifts, then an echoing plink as it lands (the brighter one on a foundation).
     // Dealing from the stock is the low plink alone; a new deal is the start riff alone.
     TICK("tapplinktrimmed"),
+    HINT("reversetapplinkecho"),
     DRAW("tapplinklow"),
     LAND("tapplinkechoattenuated"),
     FOUNDATION("homeplinkecho16bit44khztrimmed"),

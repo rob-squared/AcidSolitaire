@@ -41,7 +41,11 @@ class GameController(app: Application) : AndroidViewModel(app) {
 
     var board by mutableStateOf(load(settings.lastKind) ?: fresh(settings.lastKind, null))
         private set
-    var hintCardIds by mutableStateOf<Set<Int>>(emptySet())
+    /** The card the hint outlines (the first card of the run to move); null with a target means "deal from the deck". */
+    var hintCardId by mutableStateOf<Int?>(null)
+        private set
+    /** Bumps on every new hint so the star animation restarts. */
+    var hintSeq by mutableStateOf(0)
         private set
     var hintTarget by mutableStateOf<PileRef?>(null)
         private set
@@ -59,7 +63,6 @@ class GameController(app: Application) : AndroidViewModel(app) {
     val kind get() = board.kind
 
     private var autoJob: Job? = null
-    private var hintJob: Job? = null
     private var findJob: Job? = null
     private var resumeAt: Long? = System.currentTimeMillis()
 
@@ -232,18 +235,16 @@ class GameController(app: Application) : AndroidViewModel(app) {
         val m = board.bestHint()
         when {
             m != null -> {
-                hintCardIds = board.pile(m.from).drop(m.index).map { it.id }.toSet()
+                hintCardId = board.pile(m.from)[m.index].id
                 hintTarget = m.to
             }
             (board.kind == GameKind.SOLITAIRE && (board.stock.isNotEmpty() || board.waste.isNotEmpty())) ||
                 (board.kind == GameKind.SPIDER && board.stock.isNotEmpty()) -> hintTarget = PileRef.Stock
             else -> return
         }
-        sound.play(SoundEffect.TICK)
-        hintJob = viewModelScope.launch {
-            delay(2200)
-            clearHint()
-        }
+        // Like the original: the hint stays up until the next move (or undo, new game…), with its own sound.
+        hintSeq++
+        sound.play(SoundEffect.HINT)
     }
 
     fun find(rank: Int, suit: Suit) {
@@ -339,9 +340,7 @@ class GameController(app: Application) : AndroidViewModel(app) {
     }
 
     private fun clearHint() {
-        hintJob?.cancel()
-        hintJob = null
-        hintCardIds = emptySet()
+        hintCardId = null
         hintTarget = null
     }
 

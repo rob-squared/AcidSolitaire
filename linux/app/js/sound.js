@@ -8,7 +8,7 @@
     // the low plink as it lifts, then an echoing plink as it lands (the brighter one on a foundation).
     // Dealing from the stock is the low plink alone; a new deal is the start riff alone.
     tick: 'tapplinktrimmed', draw: 'tapplinklow', land: 'tapplinkechoattenuated', foundation: 'homeplinkecho16bit44khztrimmed',
-    recycle: 'tapreverseechorecycle_tuned', newGame: 'startriff_tuned', win: 'winsong2_tuned',
+    hint: 'reversetapplinkecho', recycle: 'tapreverseechorecycle_tuned', newGame: 'startriff_tuned', win: 'winsong2_tuned',
     lose: 'losesongquicktweaked_tuned', firework: 'fireworksexplosion',
   };
   // The Linux build ships Ogg Vorbis copies (always playable there); browsers use MP3.

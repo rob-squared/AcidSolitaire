@@ -9,7 +9,7 @@
   const PRIVACY_URL = 'https://sites.google.com/rob-squared.com/acidsolitaire/home';
 
   const IMAGES = [
-    'card_back', 'slot_green', 'slot_yellow', 'slot_empty', 'slot_recycle', 'sparkle', 'bg_starfield',
+    'card_back', 'slot_green', 'slot_yellow', 'slot_empty', 'slot_recycle', 'sparkle', 'sparkle2', 'bg_starfield',
     'logo_solitaire', 'logo_freecell', 'logo_spider', 'logo_shadow', 'title_solitaire', 'title_freecell', 'title_spider',
     'title_collection', 'redmercury_logo',
   ];

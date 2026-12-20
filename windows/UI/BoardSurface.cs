@@ -71,9 +71,10 @@ public sealed class BoardSurface : FrameworkElement
     private List<string> _phrases = new();
 
     private static readonly Brush BandBrush = Draw.Frozen(new SolidColorBrush(Color.FromArgb(140, 77, 77, 77)));
-    private static readonly Pen HintPen = Draw.Frozen(new Pen(Brushes.Yellow, 3));
+    private static readonly Brush HintGlow = Draw.Frozen(new RadialGradientBrush(Color.FromArgb(191, 255, 255, 191), Color.FromArgb(0, 255, 255, 120)));
+    private int _hintSeqSeen = -1;
+    private double _hintStart;
     private static readonly Pen PeekPen = Draw.Frozen(new Pen(new SolidColorBrush(Color.FromRgb(255, 153, 0)), 3));
-    private static readonly Pen TargetPen = Draw.Frozen(new Pen(Brushes.Lime, 4));
     private static readonly Color[] FireworkColors =
     {
         Colors.Red, Colors.Yellow, Colors.Lime, Colors.Cyan, Color.FromRgb(255, 102, 204),
@@ -189,7 +190,7 @@ public sealed class BoardSurface : FrameworkElement
             _winShownAt = -1;
         }
 
-        if (_game.HintCardIds.Count > 0 || _game.FoundCardIds.Count > 0) dirty = true;
+        if (_game.HintTarget != null || _game.FoundCardIds.Count > 0) dirty = true;
         if (dirty) InvalidateVisual();
         _ = layout;
     }
@@ -239,10 +240,9 @@ public sealed class BoardSurface : FrameworkElement
                 dc.DrawRoundedRectangle(Draw.ShadowBrush, null, shadow, radius, radius);
             }
             dc.DrawImage(Sprites.Get(face ? p.Card.ImageName(style) : "card_back"), rect);
-            if (_game.HintCardIds.Contains(p.Card.Id))
+            if (_game.HintCardId == p.Card.Id)
             {
-                dc.DrawRoundedRectangle(null, HintPen, rect, radius, radius);
-                DrawSparkle(dc, rect);
+                dc.DrawRoundedRectangle(null, HintPen(layout.CardW), rect, radius, radius);
             }
             else if (peek)
             {
@@ -250,9 +250,10 @@ public sealed class BoardSurface : FrameworkElement
             }
         }
 
-        // Hint target
+        // Sparkle Hint: stars fly from the card to move to where it goes (no outline on the destination).
         if (_game.HintTarget is PileRef target)
         {
+            if (_hintSeqSeen != _game.HintSeq) { _hintSeqSeen = _game.HintSeq; _hintStart = _now; }
             Rect r;
             if (target.Kind == PileKind.Tableau && board.Tableau[target.Index].Count > 0)
             {
@@ -260,10 +261,23 @@ public sealed class BoardSurface : FrameworkElement
                 r = layout.CardRect(target.Index, layout.TableauY + offs[^1]);
             }
             else r = layout.SlotRect(target);
-            if (!r.IsEmpty)
+            Rect? from = null;
+            if (_game.HintCardId is int hid)
             {
-                r.Inflate(2, 2);
-                dc.DrawRoundedRectangle(null, TargetPen, r, radius, radius);
+                foreach (var hp in _placements)
+                    if (hp.Card.Id == hid) { from = new Rect(_pos.TryGetValue(hid, out var hat) ? hat : hp.Rect.TopLeft, hp.Rect.Size); break; }
+            }
+            else if (!r.IsEmpty)
+            {
+                // "deal from the deck": outline the deck itself
+                dc.DrawRoundedRectangle(null, HintPen(layout.CardW), r, radius, radius);
+                from = r;
+            }
+            if (!r.IsEmpty && from is Rect f)
+            {
+                double inset = layout.CardW * 0.1;
+                foreach (var s in EffectSpec.HintStars(_now - _hintStart, f.X + inset, f.Y + inset, r.X + inset, r.Y + inset, layout.CardW, layout.CardH))
+                    DrawHintStar(dc, s);
             }
         }
 
@@ -344,14 +358,16 @@ public sealed class BoardSurface : FrameworkElement
         if (opacity < 1) dc.Pop();
     }
 
-    private void DrawSparkle(DrawingContext dc, Rect card)
+    private static Pen HintPen(double cardW) => Draw.Frozen(new Pen(new SolidColorBrush(EffectSpec.HintGreen), Math.Max(2.5, cardW * 0.05)));
+
+    /// <summary>One hint star (see EffectSpec.HintStars): a soft yellow glow with the original star art on top.</summary>
+    private static void DrawHintStar(DrawingContext dc, EffectSpec.HintStar s)
     {
-        double v = (Math.Sin(_now * Math.PI * 2) + 1) / 2;
-        double size = card.Width * 0.6 * (0.7 + 0.5 * v);
-        var c = new Point(card.X + card.Width / 2, card.Y + card.Height / 2);
-        dc.PushOpacity(0.5 + 0.5 * v);
-        dc.PushTransform(new RotateTransform(v * 90, c.X, c.Y));
-        dc.DrawImage(Sprites.Get("sparkle"), new Rect(c.X - size / 2, c.Y - size / 2, size, size));
+        if (s.Alpha <= 0) return;
+        dc.PushOpacity(s.Alpha);
+        if (s.Glow > 0) dc.DrawEllipse(HintGlow, null, new Point(s.X, s.Y), s.Glow, s.Glow);
+        dc.PushTransform(new RotateTransform(s.Rotation * 180 / Math.PI, s.X, s.Y));
+        dc.DrawImage(Sprites.Get(s.Glint ? "sparkle2" : "sparkle"), new Rect(s.X - s.Size / 2, s.Y - s.Size / 2, s.Size, s.Size));
         dc.Pop();
         dc.Pop();
     }

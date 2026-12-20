@@ -102,7 +102,7 @@ struct GameView: View {
                         cardView(p, layout: layout)
                     }
 
-                    hintTargetGlow(layout)
+                    hintStars(layout, placements: placements)
                 }
                 .frame(width: geo.size.width, height: geo.size.height)
                 .contentShape(Rectangle())
@@ -175,11 +175,9 @@ struct GameView: View {
             .interpolation(.high)
             .frame(width: p.frame.width, height: p.frame.height)
             .overlay {
-                if game.hintCardIDs.contains(p.id) {
+                if game.hintCardID == p.id {
                     RoundedRectangle(cornerRadius: radius)
-                        .stroke(Color.yellow, lineWidth: 3)
-                        .shadow(color: .yellow, radius: 6)
-                    SparkleView().frame(width: layout.cardW * 0.6, height: layout.cardW * 0.6)
+                        .stroke(EffectSpec.hintGreen, lineWidth: max(2.5, layout.cardW * 0.05))
                 } else if peek {
                     RoundedRectangle(cornerRadius: radius)
                         .stroke(Color.orange, lineWidth: 3)
@@ -194,17 +192,47 @@ struct GameView: View {
             .allowsHitTesting(false)
     }
 
+    /// Sparkle Hint: yellow stars fly from the card to move to where it goes (no outline on the destination).
+    /// When the hint is "deal from the deck", the deck gets the green outline and the stars glint there.
     @ViewBuilder
-    private func hintTargetGlow(_ layout: BoardLayout) -> some View {
+    private func hintStars(_ layout: BoardLayout, placements: [CardPlacement]) -> some View {
         if let target = game.hintTarget {
-            let r = hintRect(target, layout: layout)
-            RoundedRectangle(cornerRadius: layout.cardW * 0.09)
-                .stroke(Color.green, lineWidth: 4)
-                .shadow(color: .green, radius: 8)
-                .frame(width: r.width + 4, height: r.height + 4)
-                .position(x: r.midX, y: r.midY)
-                .zIndex(20_000)
-                .allowsHitTesting(false)
+            let to = hintRect(target, layout: layout)
+            let from = game.hintCardID.flatMap { id in placements.first(where: { $0.id == id })?.frame } ?? to
+            let start = game.hintStarted
+            let inset = layout.cardW * 0.1
+            let cardW = layout.cardW, cardH = layout.cardH
+            ZStack(alignment: .topLeading) {
+                if game.hintCardID == nil {
+                    RoundedRectangle(cornerRadius: cardW * 0.09)
+                        .stroke(EffectSpec.hintGreen, lineWidth: max(2.5, cardW * 0.05))
+                        .frame(width: to.width, height: to.height)
+                        .position(x: to.midX, y: to.midY)
+                }
+                TimelineView(.animation) { timeline in
+                    Canvas { ctx, _ in
+                        let t = timeline.date.timeIntervalSince(start)
+                        let stars = EffectSpec.hintStars(t, x0: from.minX + inset, y0: from.minY + inset,
+                                                         x1: to.minX + inset, y1: to.minY + inset, cardW: cardW, cardH: cardH)
+                        let images = [false: ctx.resolve(Image("sparkle")), true: ctx.resolve(Image("sparkle2"))]
+                        for s in stars where s.alpha > 0 {
+                            var c = ctx
+                            c.opacity = s.alpha
+                            if s.glow > 0 {
+                                let rect = CGRect(x: s.x - s.glow, y: s.y - s.glow, width: s.glow * 2, height: s.glow * 2)
+                                c.fill(Path(ellipseIn: rect), with: .radialGradient(
+                                    Gradient(colors: [Color(red: 1, green: 1, blue: 0.75).opacity(0.75), Color(red: 1, green: 1, blue: 0.47).opacity(0)]),
+                                    center: CGPoint(x: s.x, y: s.y), startRadius: 0, endRadius: s.glow))
+                            }
+                            c.translateBy(x: s.x, y: s.y)
+                            c.rotate(by: .radians(s.rotation))
+                            c.draw(images[s.glint]!, in: CGRect(x: -s.size / 2, y: -s.size / 2, width: s.size, height: s.size))
+                        }
+                    }
+                }
+            }
+            .zIndex(20_000)
+            .allowsHitTesting(false)
         }
     }
 
@@ -263,21 +291,3 @@ struct GameView: View {
     }
 }
 
-/// Twinkling sparkle used by the hint button ("Sparkle Hint").
-struct SparkleView: View {
-    @State private var on = false
-
-    init() {}
-
-    var body: some View {
-        Image("sparkle")
-            .resizable()
-            .scaledToFit()
-            .rotationEffect(.degrees(on ? 90 : 0))
-            .scaleEffect(on ? 1.2 : 0.7)
-            .opacity(on ? 1 : 0.5)
-            .onAppear {
-                withAnimation(.easeInOut(duration: 0.5).repeatForever(autoreverses: true)) { on = true }
-            }
-    }
-}

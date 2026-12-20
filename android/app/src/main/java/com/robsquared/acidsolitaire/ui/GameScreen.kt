@@ -190,7 +190,7 @@ fun GameScreen(game: GameController, onMenu: () -> Unit) {
                                 dragOffset = if (dragIndex >= 0) d?.offset else null,
                                 dragIndex = dragIndex,
                                 style = game.settings.cardStyle,
-                                hinted = p.card.id in game.hintCardIds,
+                                hinted = p.card.id == game.hintCardId,
                                 peek = p.card.id in game.foundCardIds,
                                 cornerRadius = layout.cardW * 0.09f,
                             )
@@ -202,14 +202,9 @@ fun GameScreen(game: GameController, onMenu: () -> Unit) {
                             val last = layout.tableauOffsets(board.tableau[target.index]).lastOrNull()
                             if (last != null) layout.cardRect(target.index, layout.tableauY + last) else layout.slotRect(target)
                         } else layout.slotRect(target)
-                        val pad = with(density) { 2.dp.toPx() }
-                        Box(
-                            Modifier
-                                .zIndex(20_000f)
-                                .offset { IntOffset((r.left - pad).toInt(), (r.top - pad).toInt()) }
-                                .size(with(density) { (r.width + pad * 2).toDp() }, with(density) { (r.height + pad * 2).toDp() })
-                                .border(4.dp, Color.Green, RoundedCornerShape(with(density) { (layout.cardW * 0.09f).toDp() }))
-                        )
+                        // Sparkle Hint: stars fly from the card to move to where it goes.
+                        val from = game.hintCardId?.let { id -> placements.firstOrNull { it.card.id == id }?.rect }
+                        HintStars(game.hintSeq, from, r, layout.cardW, layout.cardH, Modifier.zIndex(20_000f))
                     }
                 }
 
@@ -352,30 +347,14 @@ private fun BoardCard(
             filterQuality = FilterQuality.High,
         )
         if (hinted) {
-            Box(Modifier.fillMaxSize().border(3.dp, Color.Yellow, shape))
-            Sparkle(Modifier.align(Alignment.Center).size(with(density) { (p.rect.width * 0.6f).toDp() }))
+            val w = maxOf(2.5.dp, with(density) { (p.rect.width * 0.05f).toDp() })
+            Box(Modifier.fillMaxSize().border(w, HintSpec.GREEN, shape))
         } else if (peek) {
             Box(Modifier.fillMaxSize().border(3.dp, Color(0xFFFF9900), shape))
         }
     }
 }
 
-/** Twinkling sparkle used by the hint button ("Sparkle Hint"). */
-@Composable
-fun Sparkle(modifier: Modifier = Modifier) {
-    val t = rememberInfiniteTransition(label = "sparkle")
-    val v by t.animateFloat(0f, 1f, infiniteRepeatable(tween(500, easing = LinearEasing), RepeatMode.Reverse), label = "v")
-    Image(
-        sprite("sparkle"), contentDescription = null,
-        modifier = modifier.graphicsLayer {
-            rotationZ = v * 90f
-            val s = 0.7f + 0.5f * v
-            scaleX = s
-            scaleY = s
-            alpha = 0.5f + 0.5f * v
-        },
-    )
-}
 
 // ------------------------------------------------------------------ toolbar
 

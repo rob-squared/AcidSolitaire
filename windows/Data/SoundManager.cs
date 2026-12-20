@@ -5,7 +5,7 @@ namespace AcidSolitaire.Data;
 
 public enum SoundEffect
 {
-    Tick, Draw, Land, Foundation, Recycle, NewGame, Win, Lose, Firework,
+    Tick, Draw, Land, Foundation, Recycle, NewGame, Win, Lose, Firework, Hint,
 }
 
 /// <summary>
@@ -23,6 +23,7 @@ public sealed class SoundManager
         // the low plink as it lifts, then an echoing plink as it lands (the brighter one on a foundation).
         // Dealing from the stock is the low plink alone; a new deal is the start riff alone.
         [SoundEffect.Tick] = "tapplinktrimmed",
+        [SoundEffect.Hint] = "reversetapplinkecho",
         [SoundEffect.Draw] = "tapplinklow",
         [SoundEffect.Land] = "tapplinkechoattenuated",
         [SoundEffect.Foundation] = "homeplinkecho16bit44khztrimmed",

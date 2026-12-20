@@ -5,6 +5,7 @@ enum SoundEffect: String, CaseIterable {
     // touch it, the low plink as it lifts, then an echoing plink as it lands (the brighter one on a foundation).
     // Dealing from the stock is the low plink alone; a new deal is the start riff alone.
     case tick = "tapPlinkTrimmed"
+    case hint = "reverseTapPlinkEcho"
     case draw = "tapPlinkLow"
     case land = "tapPlinkEchoAttenuated"
     case foundation = "homePlinkEcho16bit44khzTrimmed"

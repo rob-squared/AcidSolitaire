@@ -8,8 +8,11 @@ enum MovesStatus {
 @MainActor
 final class GameController: ObservableObject {
     @Published private(set) var board: Board
-    @Published private(set) var hintCardIDs: Set<Int> = []
+    /// The card the hint outlines (the first card of the run to move); nil with a target means "deal from the deck".
+    @Published private(set) var hintCardID: Int?
     @Published private(set) var hintTarget: PileRef?
+    /// When the current hint appeared, so its stars start their loop from the beginning.
+    @Published private(set) var hintStarted = Date()
     @Published private(set) var foundCardIDs: Set<Int> = []
     @Published var showWin = false
     @Published private(set) var movesStatus: MovesStatus = .normal
@@ -25,7 +28,6 @@ final class GameController: ObservableObject {
     private let sound = SoundManager.shared
 
     private var autoTask: Task<Void, Never>?
-    private var hintTask: Task<Void, Never>?
     private var findTask: Task<Void, Never>?
     private var resumeDate: Date? = Date()
 
@@ -199,7 +201,7 @@ final class GameController: ObservableObject {
         clearHint()
         board.hintsUsed += 1
         if let m = board.bestHint() {
-            hintCardIDs = Set(board.pile(m.from)[m.index...].map(\.id))
+            hintCardID = board.pile(m.from)[m.index].id
             hintTarget = m.to
         } else if (board.kind == .solitaire && !(board.stock.isEmpty && board.waste.isEmpty))
                     || (board.kind == .spider && !board.stock.isEmpty) {
@@ -207,12 +209,9 @@ final class GameController: ObservableObject {
         } else {
             return
         }
-        sound.play(.tick)
-        hintTask = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: 2_200_000_000)
-            guard !Task.isCancelled else { return }
-            withAnimation { self?.clearHint() }
-        }
+        // Like the original: the hint stays up until the next move (or undo, new game…), with its own sound.
+        hintStarted = Date()
+        sound.play(.hint)
     }
 
     func find(rank: Int, suit: Suit) {
@@ -330,9 +329,7 @@ final class GameController: ObservableObject {
     }
 
     private func clearHint() {
-        hintTask?.cancel()
-        hintTask = nil
-        hintCardIDs = []
+        hintCardID = nil
         hintTarget = nil
     }
 

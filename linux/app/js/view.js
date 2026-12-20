@@ -4,6 +4,7 @@
 (function () {
   'use strict';
   const E = Engine;
+  const HINT_GREEN = '#33ee33';
   const FONT = 'Futura, "Futura PT", "Century Gothic", "URW Gothic", "Avenir Next", "Trebuchet MS", "Segoe UI", Roboto, sans-serif';
 
   // Shared timing and geometry for the effects copied from the original app.
@@ -22,6 +23,38 @@
     tickerCycle(n) { return n * this.tickerSlot + this.tickerSlide + this.tickerPause; },
     horizon: 0.52, dMin: 0.6, dStart: 3.8, dFar: 4.2, gap: 0.7, speed: 1.0, font: 0.075, dragScale: 2.2, relax: 0.7,
     crawlCycle(n) { return n * this.gap + (this.dFar - this.dMin); },
+    // Sparkle Hint, matched to a recording of the original: the card to move gets a thin green outline, and
+    // a little group of yellow stars bursts from its top-left corner, flies over the cards in an arc and
+    // settles into a glow on the top-left corner of where it goes. Loops until the next move.
+    hintPeriod: 1.1, hintFlight: 0.55, hintLag: 0.07, hintArc: 2.2,
+    hintOffsets: [0, 0.14, -0.12],
+    hintStars(t, x0, y0, x1, y1, cw, ch) {
+      const tc = t % this.hintPeriod, out = [];
+      const ease = (u) => u * u * (3 - 2 * u);
+      // the burst at the card being moved
+      if (tc < 0.25) out.push({ img: 'sparkle', x: x0, y: y0, size: cw * (0.3 + 0.5 * tc / 0.25), alpha: 1 - tc / 0.25, rot: 0, glow: cw * 0.3 });
+      if (Math.hypot(x1 - x0, y1 - y0) > 1) {
+        // higher arcs for longer sideways trips; never above the top of the board
+        const lift = Math.min(this.hintArc * ch, 0.6 * Math.abs(x1 - x0) + 0.8 * ch);
+        const cx = (x0 + x1) / 2, cy = Math.max(0, Math.min(y0, y1) - lift);
+        const len = Math.hypot(x1 - x0, y1 - y0);
+        this.hintOffsets.forEach((off, k) => {
+          const u = (tc - k * this.hintLag) / this.hintFlight;
+          if (u < 0 || u > 1) return;
+          const e = ease(u), a = 1 - e;
+          const x = a * a * x0 + 2 * a * e * cx + e * e * x1, y = a * a * y0 + 2 * a * e * cy + e * e * y1;
+          const s = Math.sin(Math.PI * u) * off * cw;      // spread out mid-flight, together at both ends
+          out.push({ img: 'sparkle2', x: x + (-(y1 - y0) / len) * s, y: y + ((x1 - x0) / len) * s,
+            size: cw * 0.42 * (0.85 + 0.25 * Math.sin(tc * 25 + k * 2)), alpha: 1, rot: tc * 6 + k, glow: cw * 0.32 });
+        });
+      }
+      // the glow where it lands
+      if (tc > 0.5) {
+        const a = tc < 0.6 ? (tc - 0.5) / 0.1 : Math.max(0, 1 - (tc - 0.6) / 0.5);
+        out.push({ img: 'sparkle2', x: x1, y: y1, size: cw * 0.6, alpha: a, rot: tc * 3, glow: cw * 0.5 });
+      }
+      return out;
+    },
     crawlDistance(i, scroll, n) {
       const c = this.crawlCycle(n);
       let v = (this.dStart - this.dMin + i * this.gap - scroll) % c;
@@ -333,12 +366,9 @@
           ctx.fill();
         }
         ctx.drawImage(img(face ? E.cardImage(p.card, style) : 'card_back'), at.x, at.y, p.r.w, p.r.h);
-        if (Game.hintIds.has(p.card.id)) {
-          ctx.lineWidth = 3; ctx.strokeStyle = '#ff0';
-          ctx.shadowColor = '#ff0'; ctx.shadowBlur = 8;
+        if (Game.hintCard === p.card.id) {
+          ctx.lineWidth = Math.max(2.5, p.r.w * 0.05); ctx.strokeStyle = HINT_GREEN;
           roundRect(ctx, at.x, at.y, p.r.w, p.r.h, radius); ctx.stroke();
-          ctx.shadowBlur = 0;
-          this.sparkle(ctx, at.x + p.r.w / 2, at.y + p.r.h / 2, p.r.w);
         } else if (peek) {
           ctx.lineWidth = 3; ctx.strokeStyle = '#f90';
           ctx.shadowColor = '#f90'; ctx.shadowBlur = 10;
@@ -347,18 +377,29 @@
         }
       }
 
-      // hint target
+      // Sparkle Hint: stars fly from the card to move to where it goes (no outline on the destination).
       if (Game.hintTarget) {
+        if (this.hintSeqSeen !== Game.hintSeq) { this.hintSeqSeen = Game.hintSeq; this.hintStart = this.time; }
         const t = Game.hintTarget;
         let r = L.slot(t);
         if (t[0] === 't' && b.tableau[+t.slice(1)].length) {
           const offs = L.offsets(b.tableau[+t.slice(1)]);
           r = L.rect(+t.slice(1), L.tableauY + offs[offs.length - 1]);
         }
-        if (r) {
-          ctx.lineWidth = 4; ctx.strokeStyle = '#0f0'; ctx.shadowColor = '#0f0'; ctx.shadowBlur = 10;
-          roundRect(ctx, r.x - 2, r.y - 2, r.w + 4, r.h + 4, radius); ctx.stroke();
-          ctx.shadowBlur = 0;
+        let from = null;
+        if (Game.hintCard != null) {
+          const p = this.placements.find((q) => q.card.id === Game.hintCard);
+          if (p) from = this.pos.get(p.card.id) || p.r;
+        } else if (r) {
+          // "deal from the deck": outline the deck itself
+          ctx.lineWidth = Math.max(2.5, L.cardW * 0.05); ctx.strokeStyle = HINT_GREEN;
+          roundRect(ctx, r.x, r.y, r.w, r.h, radius); ctx.stroke();
+          from = r;
+        }
+        if (r && from) {
+          const inset = L.cardW * 0.1;
+          const stars = FX.hintStars(this.time - this.hintStart, from.x + inset, from.y + inset, r.x + inset, r.y + inset, L.cardW, L.cardH);
+          for (const s of stars) this.star(ctx, s);
         }
       }
 
@@ -407,14 +448,20 @@
       ctx.restore();
     },
 
-    sparkle(ctx, cx, cy, cardW) {
-      const v = (Math.sin(this.time * Math.PI * 2) + 1) / 2;
-      const size = cardW * 0.6 * (0.7 + 0.5 * v);
+    /** One hint star (see FX.hintStars): a soft yellow glow with the original star art on top. */
+    star(ctx, s) {
+      if (s.alpha <= 0) return;
       ctx.save();
-      ctx.globalAlpha = 0.5 + 0.5 * v;
-      ctx.translate(cx, cy);
-      ctx.rotate(v * Math.PI / 2);
-      ctx.drawImage(img('sparkle'), -size / 2, -size / 2, size, size);
+      ctx.globalAlpha = s.alpha;
+      if (s.glow > 0) {
+        const g = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.glow);
+        g.addColorStop(0, 'rgba(255,255,190,0.75)'); g.addColorStop(1, 'rgba(255,255,120,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(s.x - s.glow, s.y - s.glow, s.glow * 2, s.glow * 2);
+      }
+      ctx.translate(s.x, s.y);
+      ctx.rotate(s.rot);
+      ctx.drawImage(img(s.img), -s.size / 2, -s.size / 2, s.size, s.size);
       ctx.restore();
     },
 

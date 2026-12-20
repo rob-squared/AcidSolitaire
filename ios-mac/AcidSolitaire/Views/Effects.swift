@@ -3,6 +3,51 @@ import SwiftUI
 // Shared timing and geometry for the effects copied from the original app.
 // The same numbers are used on Android, Windows, the web and Linux so every version moves alike.
 enum EffectSpec {
+    // Sparkle Hint, matched to a recording of the original: the card to move gets a thin green outline, and
+    // a little group of yellow stars bursts from its top-left corner, flies over the cards in an arc and
+    // settles into a glow on the top-left corner of where it goes. Loops until the next move.
+    static let hintGreen = Color(red: 0.2, green: 0.933, blue: 0.2)   // #33EE33
+    static let hintPeriod = 1.1
+    static let hintFlight = 0.55
+    static let hintLag = 0.07
+    static let hintArc = 2.2
+    static let hintOffsets: [Double] = [0, 0.14, -0.12]
+
+    struct HintStar { var glint: Bool; var x, y, size, alpha, rotation, glow: Double }   // glint: sparkle2 art, else sparkle
+
+    static func hintStars(_ t: Double, x0: Double, y0: Double, x1: Double, y1: Double, cardW cw: Double, cardH ch: Double) -> [HintStar] {
+        let tc = t.truncatingRemainder(dividingBy: hintPeriod)
+        var out: [HintStar] = []
+        func ease(_ u: Double) -> Double { u * u * (3 - 2 * u) }
+        // the burst at the card being moved
+        if tc < 0.25 {
+            out.append(HintStar(glint: false, x: x0, y: y0, size: cw * (0.3 + 0.5 * tc / 0.25), alpha: 1 - tc / 0.25, rotation: 0, glow: cw * 0.3))
+        }
+        let len = hypot(x1 - x0, y1 - y0)
+        if len > 1 {
+            // higher arcs for longer sideways trips; never above the top of the board
+            let lift = min(hintArc * ch, 0.6 * abs(x1 - x0) + 0.8 * ch)
+            let cx = (x0 + x1) / 2, cy = max(0, min(y0, y1) - lift)
+            for (k, off) in hintOffsets.enumerated() {
+                let u = (tc - Double(k) * hintLag) / hintFlight
+                guard u >= 0, u <= 1 else { continue }
+                let e = ease(u), a = 1 - e
+                let x = a * a * x0 + 2 * a * e * cx + e * e * x1
+                let y = a * a * y0 + 2 * a * e * cy + e * e * y1
+                let s = sin(.pi * u) * off * cw          // spread out mid-flight, together at both ends
+                out.append(HintStar(glint: true, x: x - (y1 - y0) / len * s, y: y + (x1 - x0) / len * s,
+                                    size: cw * 0.42 * (0.85 + 0.25 * sin(tc * 25 + Double(k) * 2)), alpha: 1,
+                                    rotation: tc * 6 + Double(k), glow: cw * 0.32))
+            }
+        }
+        // the glow where it lands
+        if tc > 0.5 {
+            let a = tc < 0.6 ? (tc - 0.5) / 0.1 : max(0, 1 - (tc - 0.6) / 0.5)
+            out.append(HintStar(glint: true, x: x1, y: y1, size: cw * 0.6, alpha: a, rotation: tc * 3, glow: cw * 0.5))
+        }
+        return out
+    }
+
     // Title letters drop in one at a time and bounce into place.
     static let titleStagger = 0.09
     static let titleDuration = 0.6

@@ -15,7 +15,10 @@ public sealed class GameController
     public WallpaperManager Wallpaper { get; }
 
     public Board Board { get; private set; }
-    public HashSet<int> HintCardIds { get; private set; } = new();
+    /// <summary>The card the hint outlines (the first card of the run to move); null with a target means "deal from the deck".</summary>
+    public int? HintCardId { get; private set; }
+    /// <summary>Bumps on every new hint so the star animation restarts.</summary>
+    public int HintSeq { get; private set; }
     public PileRef? HintTarget { get; private set; }
     public HashSet<int> FoundCardIds { get; private set; } = new();
     public bool ShowWin { get; private set; }
@@ -31,7 +34,6 @@ public sealed class GameController
     public event Action? Changed;
 
     private CancellationTokenSource? _autoCts;
-    private CancellationTokenSource? _hintCts;
     private CancellationTokenSource? _findCts;
     private DateTime? _resumeAt = DateTime.UtcNow;
 
@@ -209,14 +211,14 @@ public sealed class GameController
         return t;
     }
 
-    public async void Hint()
+    public void Hint()
     {
         if (Board.Finished) return;
         ClearHint();
         Board.HintsUsed++;
         if (Board.BestHint() is Move m)
         {
-            HintCardIds = Board.Pile(m.From).Skip(m.Index).Select(c => c.Id).ToHashSet();
+            HintCardId = Board.Pile(m.From)[m.Index].Id;
             HintTarget = m.To;
         }
         else if ((Board.Kind == GameKind.Solitaire && (Board.Stock.Count > 0 || Board.Waste.Count > 0)) ||
@@ -228,11 +230,9 @@ public sealed class GameController
         {
             return;
         }
-        Sound.Play(SoundEffect.Tick);
-        Notify();
-        var cts = _hintCts = new CancellationTokenSource();
-        try { await Task.Delay(2200, cts.Token); } catch (TaskCanceledException) { return; }
-        ClearHint();
+        // Like the original: the hint stays up until the next move (or undo, new game…), with its own sound.
+        HintSeq++;
+        Sound.Play(SoundEffect.Hint);
         Notify();
     }
 
@@ -353,9 +353,7 @@ public sealed class GameController
 
     private void ClearHint()
     {
-        _hintCts?.Cancel();
-        _hintCts = null;
-        HintCardIds = new HashSet<int>();
+        HintCardId = null;
         HintTarget = null;
     }
 
