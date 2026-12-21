@@ -15,7 +15,7 @@
   // ---------------------------------------------------------------- settings
   const DEFAULTS = {
     volume: '0.8', drawCount: '1', spiderSuits: '1', cardStyle: 'default', tapToMove: 'true',
-    autoMoveToFoundation: 'true', wallpaperMode: 'builtin', builtinWallpaper: 'bg_circuitBoard',
+    autoMoveToFoundation: 'true', wallpaperMode: 'builtin', builtinWallpaper: 'bg_felt',
     albumIdentifier: '', albumTitle: '', randomWallpaperOnWin: 'false', lastKind: 'solitaire',
     // web only (not exported)
     currentPhoto: '', reopenInGame: 'false',
@@ -51,7 +51,11 @@
     set autoMove(v) { this.set('autoMoveToFoundation', !!v); },
     get wallpaperMode() { const m = this.get('wallpaperMode'); return m === 'photo' || m === 'album' ? m : 'builtin'; },
     set wallpaperMode(v) { this.set('wallpaperMode', v); },
-    get builtinWallpaper() { return this.get('builtinWallpaper'); },
+    // The original four backgrounds were replaced; a saved old one becomes the closest new one.
+    get builtinWallpaper() {
+      const v = this.get('builtinWallpaper');
+      return ({ bg_starfield: 'bg_galaxy', bg_water: 'bg_ocean', bg_circuitBoard: 'bg_felt', bg_pinstripes: 'bg_felt' })[v] || v;
+    },
     set builtinWallpaper(v) { this.set('builtinWallpaper', v); },
     get randomOnWin() { return this.get('randomWallpaperOnWin') === 'true'; },
     set randomOnWin(v) { this.set('randomWallpaperOnWin', !!v); },

@@ -11,14 +11,27 @@ struct BuiltinWallpaper: Identifiable {
     let tiled: Bool
 
     static let all: [BuiltinWallpaper] = [
-        .init(id: "bg_circuitBoard", title: "Circuit Board", tiled: false),
-        .init(id: "bg_pinstripes", title: "Blue Pinstripes", tiled: false),
-        .init(id: "bg_water", title: "Water", tiled: true),
-        .init(id: "bg_starfield", title: "Star Field", tiled: false),
+        .init(id: "bg_galaxy", title: "Spiral Galaxy", tiled: false),
+        .init(id: "bg_ocean", title: "Ocean", tiled: false),
+        .init(id: "bg_beach", title: "Beach", tiled: false),
+        .init(id: "bg_felt", title: "Green Felt", tiled: false),
+        .init(id: "bg_marbles", title: "Glass Marbles", tiled: false),
     ]
+    static let defaultID = "bg_felt"
+
+    /// The original four backgrounds were replaced; a saved old one becomes the closest new one.
+    static func canonical(_ id: String) -> String {
+        switch id {
+        case "bg_starfield": return "bg_galaxy"
+        case "bg_water": return "bg_ocean"
+        case "bg_circuitBoard", "bg_pinstripes": return defaultID
+        default: return id
+        }
+    }
 
     static func named(_ id: String) -> BuiltinWallpaper {
-        all.first { $0.id == id } ?? all[0]
+        let id = canonical(id)
+        return all.first { $0.id == id } ?? all.first { $0.id == defaultID }!
     }
 }
 
@@ -56,7 +69,7 @@ final class AppSettings: ObservableObject {
             "tapToMove": true,
             "autoMoveToFoundation": true,
             "wallpaperMode": WallpaperMode.builtin.rawValue,
-            "builtinWallpaper": "bg_circuitBoard",
+            "builtinWallpaper": BuiltinWallpaper.defaultID,
             "albumIdentifier": "",
             "albumTitle": "",
             "randomWallpaperOnWin": false,
@@ -71,7 +84,7 @@ final class AppSettings: ObservableObject {
         tapToMove = d.bool(forKey: "tapToMove")
         autoMoveToFoundation = d.bool(forKey: "autoMoveToFoundation")
         wallpaperMode = WallpaperMode(rawValue: d.string(forKey: "wallpaperMode") ?? "") ?? .builtin
-        builtinWallpaper = d.string(forKey: "builtinWallpaper") ?? "bg_circuitBoard"
+        builtinWallpaper = BuiltinWallpaper.canonical(d.string(forKey: "builtinWallpaper") ?? BuiltinWallpaper.defaultID)
         albumIdentifier = d.string(forKey: "albumIdentifier") ?? ""
         albumTitle = d.string(forKey: "albumTitle") ?? ""
         randomWallpaperOnWin = d.bool(forKey: "randomWallpaperOnWin")
@@ -114,7 +127,7 @@ final class AppSettings: ObservableObject {
         if let x = v["tapToMove"].flatMap(Bool.init) { tapToMove = x }
         if let x = v["autoMoveToFoundation"].flatMap(Bool.init) { autoMoveToFoundation = x }
         if let x = v["wallpaperMode"].flatMap(WallpaperMode.init(rawValue:)) { wallpaperMode = x }
-        if let x = v["builtinWallpaper"] { builtinWallpaper = x }
+        if let x = v["builtinWallpaper"] { builtinWallpaper = BuiltinWallpaper.canonical(x) }
         if let x = v["albumIdentifier"] { albumIdentifier = x }
         if let x = v["albumTitle"] { albumTitle = x }
         if let x = v["randomWallpaperOnWin"].flatMap(Bool.init) { randomWallpaperOnWin = x }

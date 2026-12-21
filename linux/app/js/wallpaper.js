@@ -4,12 +4,13 @@
 (function () {
   'use strict';
   const BUILTIN = [
-    { id: 'bg_circuitBoard', title: 'Circuit Board', tiled: false },
-    { id: 'bg_pinstripes', title: 'Blue Pinstripes', tiled: false },
-    { id: 'bg_water', title: 'Water', tiled: true },
-    { id: 'bg_starfield', title: 'Star Field', tiled: false },
+    { id: 'bg_galaxy', title: 'Spiral Galaxy', tiled: false },
+    { id: 'bg_ocean', title: 'Ocean', tiled: false },
+    { id: 'bg_beach', title: 'Beach', tiled: false },
+    { id: 'bg_felt', title: 'Green Felt', tiled: false },
+    { id: 'bg_marbles', title: 'Glass Marbles', tiled: false },
   ];
-  const named = (id) => BUILTIN.find((w) => w.id === id) || BUILTIN[0];
+  const named = (id) => BUILTIN.find((w) => w.id === id) || BUILTIN.find((w) => w.id === 'bg_felt');
   const S = () => Store.Settings;
   const MAX_PICTURES = 300;
   const MAX_SIDE = 2000;

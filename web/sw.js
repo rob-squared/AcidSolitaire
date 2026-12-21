@@ -1,6 +1,6 @@
 /* Offline support: caches every file on first visit, then serves from the cache.
    Bump VERSION whenever you change any file so visitors get the update. */
-const VERSION = 'acidsolitaire-web-1.0.6';
+const VERSION = 'acidsolitaire-web-1.0.7';
 const FILES = [
   "./",
   "index.html",
@@ -16,12 +16,14 @@ const FILES = [
   "js/ui.js",
   "js/view.js",
   "js/wallpaper.js",
-  "img/bg_circuitboard.png",
   "img/splash_logo.png",
   "img/splash_collection.png",
-  "img/bg_pinstripes.png",
   "img/bg_starfield.png",
-  "img/bg_water.png",
+  "img/bg_galaxy.png",
+  "img/bg_ocean.png",
+  "img/bg_beach.png",
+  "img/bg_felt.png",
+  "img/bg_marbles.png",
   "img/box_orange.png",
   "img/icon_help.png",
   "img/box_yellow.png",

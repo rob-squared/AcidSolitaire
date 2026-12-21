@@ -22,13 +22,26 @@ data class BuiltinWallpaper(val id: String, val title: String, val tiled: Boolea
 
     companion object {
         val all = listOf(
-            BuiltinWallpaper("bg_circuitBoard", "Circuit Board", false),
-            BuiltinWallpaper("bg_pinstripes", "Blue Pinstripes", false),
-            BuiltinWallpaper("bg_water", "Water", true),
-            BuiltinWallpaper("bg_starfield", "Star Field", false),
+            BuiltinWallpaper("bg_galaxy", "Spiral Galaxy", false),
+            BuiltinWallpaper("bg_ocean", "Ocean", false),
+            BuiltinWallpaper("bg_beach", "Beach", false),
+            BuiltinWallpaper("bg_felt", "Green Felt", false),
+            BuiltinWallpaper("bg_marbles", "Glass Marbles", false),
         )
+        const val DEFAULT_ID = "bg_felt"
 
-        fun named(id: String) = all.firstOrNull { it.id == id } ?: all[0]
+        /** The original four backgrounds were replaced; a saved old one becomes the closest new one. */
+        fun canonical(id: String) = when (id) {
+            "bg_starfield" -> "bg_galaxy"
+            "bg_water" -> "bg_ocean"
+            "bg_circuitBoard", "bg_pinstripes" -> DEFAULT_ID
+            else -> id
+        }
+
+        fun named(id: String): BuiltinWallpaper {
+            val c = canonical(id)
+            return all.firstOrNull { it.id == c } ?: all.first { it.id == DEFAULT_ID }
+        }
     }
 }
 
@@ -43,7 +56,8 @@ class AppSettings(context: Context) {
     private var _tapToMove by mutableStateOf(prefs.getBoolean("tapToMove", true))
     private var _autoMove by mutableStateOf(prefs.getBoolean("autoMoveToFoundation", true))
     private var _wallpaperMode by mutableStateOf(WallpaperMode.fromRaw(prefs.getString("wallpaperMode", null)) ?: WallpaperMode.BUILTIN)
-    private var _builtinWallpaper by mutableStateOf(prefs.getString("builtinWallpaper", "bg_circuitBoard") ?: "bg_circuitBoard")
+    private var _builtinWallpaper by mutableStateOf(
+        BuiltinWallpaper.canonical(prefs.getString("builtinWallpaper", BuiltinWallpaper.DEFAULT_ID) ?: BuiltinWallpaper.DEFAULT_ID))
     private var _albumIdentifier by mutableStateOf(prefs.getString("albumIdentifier", "") ?: "")
     private var _albumTitle by mutableStateOf(prefs.getString("albumTitle", "") ?: "")
     private var _randomOnWin by mutableStateOf(prefs.getBoolean("randomWallpaperOnWin", false))
@@ -137,7 +151,7 @@ class AppSettings(context: Context) {
         v["tapToMove"]?.toBooleanStrictOrNull()?.let { tapToMove = it }
         v["autoMoveToFoundation"]?.toBooleanStrictOrNull()?.let { autoMoveToFoundation = it }
         WallpaperMode.fromRaw(v["wallpaperMode"])?.let { wallpaperMode = it }
-        v["builtinWallpaper"]?.let { builtinWallpaper = it }
+        v["builtinWallpaper"]?.let { builtinWallpaper = BuiltinWallpaper.canonical(it) }
         v["albumIdentifier"]?.let { albumIdentifier = it }
         v["albumTitle"]?.let { albumTitle = it }
         v["randomWallpaperOnWin"]?.toBooleanStrictOrNull()?.let { randomWallpaperOnWin = it }

@@ -14,13 +14,28 @@ public sealed record BuiltinWallpaper(string Id, string Title, bool Tiled)
 
     public static readonly BuiltinWallpaper[] All =
     {
-        new("bg_circuitBoard", "Circuit Board", false),
-        new("bg_pinstripes", "Blue Pinstripes", false),
-        new("bg_water", "Water", true),
-        new("bg_starfield", "Star Field", false),
+        new("bg_galaxy", "Spiral Galaxy", false),
+        new("bg_ocean", "Ocean", false),
+        new("bg_beach", "Beach", false),
+        new("bg_felt", "Green Felt", false),
+        new("bg_marbles", "Glass Marbles", false),
+    };
+    public const string DefaultId = "bg_felt";
+
+    /// <summary>The original four backgrounds were replaced; a saved old one becomes the closest new one.</summary>
+    public static string Canonical(string id) => id switch
+    {
+        "bg_starfield" => "bg_galaxy",
+        "bg_water" => "bg_ocean",
+        "bg_circuitBoard" or "bg_pinstripes" => DefaultId,
+        _ => id,
     };
 
-    public static BuiltinWallpaper Named(string id) => All.FirstOrDefault(w => w.Id == id) ?? All[0];
+    public static BuiltinWallpaper Named(string id)
+    {
+        var c = Canonical(id);
+        return All.FirstOrDefault(w => w.Id == c) ?? All.First(w => w.Id == DefaultId);
+    }
 }
 
 public static class Storage
@@ -136,7 +151,7 @@ public sealed class AppSettings
 
     public string BuiltinWallpaper
     {
-        get => Get("builtinWallpaper", "bg_circuitBoard");
+        get => global::AcidSolitaire.Data.BuiltinWallpaper.Canonical(Get("builtinWallpaper", global::AcidSolitaire.Data.BuiltinWallpaper.DefaultId));
         set => Set("builtinWallpaper", value);
     }
 
