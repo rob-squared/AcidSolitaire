@@ -268,12 +268,24 @@ public sealed class MainWindow : Window
         foreach (var host in _hideOnWin) host.Visibility = _game.ShowWin ? Visibility.Hidden : Visibility.Visible;
     }
 
+    private SettingsPanel? _settings;
+
+    /// <summary>Settings opens as a panel over the dimmed game, inside this window (same as the Mac version).</summary>
     private void OpenSettings()
     {
-        var w = new SettingsWindow(_game) { Owner = this };
-        w.ShowDialog();
-        _board.InvalidateVisual();
-        RefreshToolbar();
+        if (_settings != null) return;
+        var panel = new SettingsPanel(_game);
+        Grid.SetRowSpan(panel, 2);
+        panel.Closed += () =>
+        {
+            _root.Children.Remove(panel);
+            _settings = null;
+            _board.InvalidateVisual();
+            RefreshToolbar();
+            Focus();
+        };
+        _settings = panel;
+        _root.Children.Add(panel);   // above the game (and the menu, which is hidden while playing)
     }
 
     private void OpenFinder()
@@ -284,6 +296,12 @@ public sealed class MainWindow : Window
 
     private void OnKey(object sender, KeyEventArgs e)
     {
+        // While settings is open, game shortcuts are off (so typing a game number can't deal a new game).
+        if (_settings != null)
+        {
+            if (e.Key == Key.Escape) { _settings.HandleEscape(); e.Handled = true; }
+            return;
+        }
         if (_menu.Visibility == Visibility.Visible) return;
         bool ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
         bool shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);

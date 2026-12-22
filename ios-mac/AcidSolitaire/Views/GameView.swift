@@ -59,9 +59,20 @@ struct GameView: View {
             Button("Restart Current Game", role: .destructive) { game.restart() }
             Button("Cancel", role: .cancel) {}
         }
+        #if targetEnvironment(macCatalyst)
+        // On the Mac, settings is a panel inside the window (same layout as the Windows version).
+        .overlay {
+            if showSettings {
+                MacSettingsPanel(close: { withAnimation(.easeOut(duration: 0.15)) { showSettings = false } })
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.15), value: showSettings)
+        #else
         .sheet(isPresented: $showSettings) {
             SettingsView()
         }
+        #endif
         .sheet(isPresented: $showFinder) {
             CardFinderView()
                 .presentationDetents([.medium])
