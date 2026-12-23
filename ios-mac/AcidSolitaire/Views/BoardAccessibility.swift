@@ -44,7 +44,7 @@ extension Board {
         }
     }
 
-    /// What a screen reader says for a pile, e.g. "Column 3. 2 face down, then 7 of Spades, 6 of Hearts."
+    /// What a screen reader says for a pile, e.g. "Column 3. 6 of Hearts on top, then 7 of Spades. 2 face down."
     func spokenDescription(_ p: PileRef) -> String {
         let name = spokenName(p)
         let cards = pile(p)
@@ -69,12 +69,14 @@ extension Board {
                                     : "\(name), \(first.suit.spokenName), Ace to \(top.spokenRank)"
         case .tableau:
             if cards.isEmpty { return "\(name), empty" }
+            // Top (playable) card first, then the face-up cards under it, then how many are face down.
             let down = cards.filter { !$0.faceUp }.count
-            let up = cards.filter(\.faceUp).map(\.spokenName)
-            var parts = [name]
-            if down > 0 { parts.append("\(down) face down") }
-            parts.append((down > 0 ? "then " : "") + up.joined(separator: ", "))
-            return parts.joined(separator: ". ")
+            let up = cards.filter(\.faceUp).reversed().map(\.spokenName)
+            guard let first = up.first else { return "\(name). \(down) face down" }
+            var text = "\(name). \(first) on top"
+            if up.count > 1 { text += ", then " + up.dropFirst().joined(separator: ", ") }
+            if down > 0 { text += ". \(down) face down" }
+            return text
         }
     }
 
@@ -91,8 +93,19 @@ extension Board {
                 if canApply(m) { moves.append(m) }
             }
         }
-        // Best moves first, so the list starts with the most useful ones.
-        return moves.sorted { hintScore($0) > hintScore($1) }
+        // Best moves first, so the list starts with the most useful ones. One empty free cell or empty column
+        // is enough to offer; the others would be the same move.
+        var seen = Set<String>()
+        return moves.sorted { hintScore($0) > hintScore($1) }.filter { m in
+            let emptyDest: String?
+            switch m.to {
+            case .cell: emptyDest = "cell"
+            case .tableau: emptyDest = pile(m.to).isEmpty ? "column" : nil
+            default: emptyDest = nil
+            }
+            guard let d = emptyDest else { return true }
+            return seen.insert("\(m.index)-\(d)").inserted
+        }
     }
 
     /// "7 of Spades to Column 4, onto 8 of Hearts" (describe before the move is made).
