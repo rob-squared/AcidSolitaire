@@ -55,6 +55,9 @@ import kotlinx.coroutines.delay
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 
 private const val BURST_INTERVAL = 0.8f
 private const val BURST_LIFE = 1.9f
@@ -71,7 +74,11 @@ fun WinOverlay(kind: GameKind, lines: List<String>, game: GameController) {
             game.sound.play(SoundEffect.FIREWORK, 0.5f)
         }
     }
-    Box(Modifier.fillMaxSize().clipToBounds().background(Color.Black)) {
+    // The stats crawl and fact ticker are drawn as pictures; TalkBack gets them as text.
+    Box(
+        Modifier.fillMaxSize().clipToBounds().background(Color.Black)
+            .clearAndSetSemantics { contentDescription = (lines + phrases).joinToString(". "); heading() }
+    ) {
         Image(
             sprite("bg_starfield"), contentDescription = null,
             modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alpha = 0.9f,

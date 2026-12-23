@@ -18,6 +18,11 @@ import com.robsquared.acidsolitaire.data.SoundEffect
 import com.robsquared.acidsolitaire.data.SoundManager
 import com.robsquared.acidsolitaire.data.StatsStore
 import com.robsquared.acidsolitaire.data.WallpaperManager
+import com.robsquared.acidsolitaire.model.accessibleMoves
+import com.robsquared.acidsolitaire.model.describe
+import com.robsquared.acidsolitaire.model.spokenChanges
+import com.robsquared.acidsolitaire.model.spokenLocation
+import com.robsquared.acidsolitaire.model.spokenName
 import com.robsquared.acidsolitaire.model.Board
 import com.robsquared.acidsolitaire.model.GameKind
 import com.robsquared.acidsolitaire.model.Move
@@ -103,6 +108,7 @@ class GameController(app: Application) : AndroidViewModel(app) {
         sound.play(SoundEffect.NEW_GAME)
         updateMovesStatus(playSound = false)
         save()
+        Speech.say("New game. ${board.kind.title}, game ${board.kind.numberPrefix}${board.gameNumber}.")
     }
 
     /** Replays the same deal from the start without counting a loss. */
@@ -120,6 +126,7 @@ class GameController(app: Application) : AndroidViewModel(app) {
         sound.play(SoundEffect.NEW_GAME)
         updateMovesStatus(playSound = false)
         save()
+        Speech.say("Game restarted.")
     }
 
     private fun abandonIfNeeded() {
@@ -138,9 +145,21 @@ class GameController(app: Application) : AndroidViewModel(app) {
         val b = board.copy()
         when (b.tapStock()) {
             Board.StockResult.NOTHING -> Unit
-            Board.StockResult.BLOCKED -> sound.play(SoundEffect.TICK)
-            Board.StockResult.RECYCLED -> commit(b, SoundEffect.RECYCLE)
-            Board.StockResult.DEALT -> commit(b, SoundEffect.DRAW)
+            Board.StockResult.BLOCKED -> {
+                sound.play(SoundEffect.TICK)
+                Speech.say("You can't deal while a column is empty.")
+            }
+            Board.StockResult.RECYCLED -> commit(b, SoundEffect.RECYCLE, "Waste pile turned back into the deck.")
+            Board.StockResult.DEALT -> {
+                val top = b.waste.lastOrNull()
+                val text = when {
+                    b.kind == GameKind.SPIDER -> "Dealt a new row."
+                    top == null -> ""
+                    b.drawCount == 3 -> "Turned over 3 cards, ${top.spokenName} on top."
+                    else -> "Turned over ${top.spokenName}."
+                }
+                commit(b, SoundEffect.DRAW, text)
+            }
         }
     }
 
@@ -151,10 +170,41 @@ class GameController(app: Application) : AndroidViewModel(app) {
         cardHaptic()
         sound.play(SoundEffect.TICK)                                   // the touch
         val m = board.smartMove(pile, index) ?: return
+        val text = board.describe(m)
         val b = board.copy()
         b.apply(m)
-        commit(b, null)
+        commit(b, null, text)
         moveSounds(m.to.isFoundation, liftDelayMs = 80)
+    }
+
+    // ---------------------------------------------------------------- screen readers (BoardAccessibility.kt)
+
+    /** Double-tap on a pile with TalkBack: deal from the deck, or make the most useful move from that pile. */
+    fun accessibilityPlay(pile: PileRef) {
+        if (board.finished) return
+        if (pile == PileRef.Stock) { tapStock(); return }
+        val moves = board.accessibleMoves(pile)
+        val top = board.pile(pile).size - 1
+        // A useful move if there is one, else what Tap to Move would do with the top card, else any legal move.
+        val m = moves.firstOrNull { board.hintScore(it) > 0 }
+            ?: (if (top >= 0) board.smartMove(pile, top) else null)
+            ?: moves.firstOrNull()
+        if (m == null) {
+            sound.play(SoundEffect.TICK)
+            Speech.say("No moves from ${board.spokenName(pile)}.")
+            return
+        }
+        accessibilityMove(m)
+    }
+
+    /** A move picked from a pile's TalkBack actions menu. */
+    fun accessibilityMove(m: Move) {
+        if (board.finished || !board.canApply(m)) return
+        val text = board.describe(m)
+        val b = board.copy()
+        b.apply(m)
+        commit(b, null, text)
+        moveSounds(m.to.isFoundation, liftDelayMs = 0)
     }
 
     /** IDs of the cards that would be lifted by grabbing [id], or null if it can't be dragged. */
@@ -170,9 +220,10 @@ class GameController(app: Application) : AndroidViewModel(app) {
         for (dest in candidates) {
             val m = Move(pile, index, dest)
             if (board.canApply(m)) {
+                val text = board.describe(m)
                 val b = board.copy()
                 b.apply(m)
-                commit(b, null)
+                commit(b, null, text)
                 moveSounds(dest.isFoundation, liftDelayMs = 0)
                 return true
             }
@@ -206,6 +257,7 @@ class GameController(app: Application) : AndroidViewModel(app) {
         board = carryOver(prev)
         updateMovesStatus(playSound = false)
         save()
+        Speech.say("Undone.")
     }
 
     fun redo() {
@@ -217,6 +269,7 @@ class GameController(app: Application) : AndroidViewModel(app) {
         board = carryOver(next)
         updateMovesStatus()
         save()
+        Speech.say("Redone.")
     }
 
     /** Time, hints and the "started" flag aren't rolled back by undo/redo. */
@@ -237,10 +290,23 @@ class GameController(app: Application) : AndroidViewModel(app) {
             m != null -> {
                 hintCardId = board.pile(m.from)[m.index].id
                 hintTarget = m.to
+                Speech.say("Hint: move ${board.describe(m)}.")
             }
             (board.kind == GameKind.SOLITAIRE && (board.stock.isNotEmpty() || board.waste.isNotEmpty())) ||
-                (board.kind == GameKind.SPIDER && board.stock.isNotEmpty()) -> hintTarget = PileRef.Stock
-            else -> return
+                (board.kind == GameKind.SPIDER && board.stock.isNotEmpty()) -> {
+                hintTarget = PileRef.Stock
+                Speech.say(
+                    when {
+                        board.kind == GameKind.SPIDER -> "Hint: deal a new row from the deck."
+                        board.stock.isEmpty() -> "Hint: turn the waste pile back over."
+                        else -> "Hint: turn over a card from the deck."
+                    }
+                )
+            }
+            else -> {
+                Speech.say("No hints. There are no useful moves.")
+                return
+            }
         }
         // Like the original: the hint stays up until the next move (or undo, new game…), with its own sound.
         hintSeq++
@@ -250,6 +316,12 @@ class GameController(app: Application) : AndroidViewModel(app) {
     fun find(rank: Int, suit: Suit) {
         findJob?.cancel()
         foundCardIds = board.allCards.filter { it.rank == rank && it.suit == suit }.map { it.id }.toSet()
+        if (Speech.isOn) {
+            board.allCards.firstOrNull { it.rank == rank && it.suit == suit }?.let { card ->
+                val places = foundCardIds.map { board.spokenLocation(it) }
+                Speech.say("${card.spokenName} is " + places.joinToString(", and another is ") + ".")
+            }
+        }
         findJob = viewModelScope.launch {
             delay(2500)
             foundCardIds = emptySet()
@@ -264,7 +336,7 @@ class GameController(app: Application) : AndroidViewModel(app) {
         sound.playAfter(if (toFoundation) SoundEffect.FOUNDATION else SoundEffect.LAND, liftDelayMs + 130)
     }
 
-    private fun commit(newBoard: Board, effect: SoundEffect?) {
+    private fun commit(newBoard: Board, effect: SoundEffect?, announce: String? = null) {
         cancelTasks()
         val before = board
         undoStack = (undoStack + before).takeLast(1000)
@@ -273,6 +345,7 @@ class GameController(app: Application) : AndroidViewModel(app) {
         flushTime()
         if (!before.started && board.started) stats.recordStart(board.kind, board.gameNumber)
         if (effect != null) sound.play(effect)
+        if (Speech.isOn) Speech.say(listOf(announce.orEmpty(), board.spokenChanges(before)).filter { it.isNotEmpty() }.joinToString(". "))
         runAutoMoves()
         save()
     }
@@ -280,14 +353,19 @@ class GameController(app: Application) : AndroidViewModel(app) {
     private fun runAutoMoves() {
         autoJob = viewModelScope.launch {
             var flips = 0   // deck turns since the last card went up (a safety stop; finishing always succeeds)
+            val spoken = mutableListOf<String>()   // cards that went up, read out once at the end
             while (settings.autoMoveToFoundation) {
                 val m = board.nextAutoMove()
                 if (m != null) {
                     delay(120)
+                    val before = board
+                    val name = board.pile(m.from)[m.index].spokenName
                     val b = board.copy()
                     if (!b.apply(m)) break
                     board = b
                     sound.play(SoundEffect.FOUNDATION)
+                    spoken += name
+                    b.spokenChanges(before).takeIf { it.isNotEmpty() }?.let { spoken += it }
                     flips = 0
                 } else if (board.wantsAutoFlip && flips < 2 * (board.stock.size + board.waste.size) + 2) {
                     // AUTO-FINISH WITH DECK (Dec 2026): nothing can go up right now, so turn the next deck card over.
@@ -300,6 +378,9 @@ class GameController(app: Application) : AndroidViewModel(app) {
                 } else {
                     break
                 }
+            }
+            if (spoken.isNotEmpty() && !board.isWon) {
+                Speech.say(if (spoken.size > 6) "Cards moved to the foundations." else "To the foundation: " + spoken.joinToString(", ") + ".")
             }
             checkWin()
             updateMovesStatus()
@@ -318,6 +399,7 @@ class GameController(app: Application) : AndroidViewModel(app) {
         redoStack = emptyList()
         sound.play(SoundEffect.WIN)
         showWin = true
+        Speech.say(winLines().take(4).joinToString(". ") + ".")
         viewModelScope.launch { wallpaper.randomizeForWin() }
         save()
     }
@@ -330,6 +412,8 @@ class GameController(app: Application) : AndroidViewModel(app) {
         }
         if (status == movesStatus) return
         if (status == MovesStatus.NONE && playSound) sound.play(SoundEffect.LOSE, 0.7f)
+        if (status == MovesStatus.ONE_LEFT) Speech.say("One useful move left.")
+        if (status == MovesStatus.NONE) Speech.say("No useful moves left. Undo, or start a new game.")
         movesStatus = status
     }
 

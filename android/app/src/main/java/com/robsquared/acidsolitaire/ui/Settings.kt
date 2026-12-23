@@ -98,6 +98,10 @@ import com.robsquared.acidsolitaire.model.CardStyle
 import com.robsquared.acidsolitaire.model.GameKind
 import com.robsquared.acidsolitaire.model.Suit
 import kotlinx.coroutines.launch
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 
 private enum class Route(val title: String) {
     MAIN(""), STATS("Stats Details"), SELECT_GAME("Select Game"), UNFINISHED("Unfinished Games"),
@@ -164,7 +168,7 @@ private fun SectionHeader(text: String) {
         text.uppercase(),
         style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 16.dp, top = 20.dp, bottom = 6.dp),
+        modifier = Modifier.padding(start = 16.dp, top = 20.dp, bottom = 6.dp).semantics { heading() },
     )
 }
 
@@ -291,7 +295,7 @@ private fun MainSettings(game: GameController, push: (Route) -> Unit) {
                     value = volume,
                     onValueChange = { game.settings.volume = it },
                     onValueChangeFinished = { game.sound.play(SoundEffect.FOUNDATION) },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).semantics { contentDescription = "Volume" },
                 )
             }
         }
@@ -336,7 +340,13 @@ private fun MainSettings(game: GameController, push: (Route) -> Unit) {
 private fun StatsCard(game: GameController) {
     val s = game.stats.stats(game.kind)
     val gray = Color(0xFF8C8C8C)
-    Column(Modifier.padding(horizontal = 12.dp)) {
+    // Read as one sentence instead of separate numbers.
+    Column(
+        Modifier.padding(horizontal = 12.dp).clearAndSetSemantics {
+            contentDescription = "Won ${s.won} of ${s.played} games, ${s.winPercentage.toInt()} percent. " +
+                "Game number ${game.kind.numberPrefix}${game.board.gameNumber}. Current win streak ${s["currentWinStreak"]}."
+        }
+    ) {
         // The original yellow box art, stretched like the iPhone version (same look on every platform).
         // heightIn(min=…) rather than a fixed height, so larger system text grows the box instead of crowding it.
         Box(
@@ -732,7 +742,8 @@ private fun HowToPlay() {
                             Image(sprite("logo_" + b.getString("game")), contentDescription = null, modifier = Modifier.size(44.dp))
                             Spacer(Modifier.width(12.dp))
                         }
-                        Text(b.getString("h"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(b.getString("h"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.semantics { heading() })
                     }
                     b.has("p") -> Text(b.getString("p"), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 4.dp))
                     b.has("li") -> Row(Modifier.padding(start = 4.dp, top = 3.dp, bottom = 3.dp)) {

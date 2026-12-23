@@ -90,11 +90,25 @@ import com.robsquared.acidsolitaire.model.CardStyle
 import com.robsquared.acidsolitaire.model.GameKind
 import com.robsquared.acidsolitaire.model.PileRef
 import kotlinx.coroutines.delay
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import com.robsquared.acidsolitaire.game.Speech
 
 private data class DragState(val ids: List<Int>, val offset: Offset)
 
 @Composable
 fun GameScreen(game: GameController, onMenu: () -> Unit) {
+    // TalkBack announcements (moves, hints, wins) go through this screen's view.
+    val view = LocalView.current
+    DisposableEffect(view) {
+        Speech.attach(view)
+        onDispose { Speech.detach(view) }
+    }
     var showSettings by remember { mutableStateOf(false) }
     var showFinder by remember { mutableStateOf(false) }
     var drag by remember { mutableStateOf<DragState?>(null) }
@@ -206,6 +220,9 @@ fun GameScreen(game: GameController, onMenu: () -> Unit) {
                         val from = game.hintCardId?.let { id -> placements.firstOrNull { it.card.id == id }?.rect }
                         HintStars(game.hintSeq, from, r, layout.cardW, layout.cardH, Modifier.zIndex(20_000f))
                     }
+
+                    // What TalkBack sees instead of the card pictures: one element per pile (BoardAccessibility.kt).
+                    BoardAccessibilityLayer(game, layout, board, Modifier.zIndex(30_000f))
                 }
 
                 MessageBanners(game, Modifier.fillMaxSize())
@@ -231,7 +248,8 @@ fun GameScreen(game: GameController, onMenu: () -> Unit) {
         key(game.kind) {
             AnimatedTitle(
                 game.kind.title,
-                Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 1.dp, end = 6.dp),
+                Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 1.dp, end = 6.dp)
+                    .clearAndSetSemantics { contentDescription = game.kind.title; heading() },
             )
         }
 
@@ -341,7 +359,7 @@ private fun BoardCard(
     ) {
         Image(
             sprite(if (face) p.card.imageName(style) else "card_back"),
-            contentDescription = if (face) "${p.card.rankName} of ${p.card.suit.imageName}" else "Face-down card",
+            contentDescription = null,   // TalkBack reads whole piles instead (BoardAccessibility.kt)
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.FillBounds,
             filterQuality = FilterQuality.High,
@@ -457,7 +475,9 @@ private fun RowScope.ToolButton(
             .weight(1f)
             .height(58.dp)
             .zIndex(if (pressed) 1f else 0f)
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick),
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            // Greyed-out Undo/Redo: TalkBack says "disabled" (the button itself still looks and works the same).
+            .semantics { if (dimmed) disabled() },
         contentAlignment = Alignment.Center,
     ) {
         Image(

@@ -27,6 +27,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.robsquared.acidsolitaire.game.GameController
 import com.robsquared.acidsolitaire.model.Card
 import com.robsquared.acidsolitaire.model.Suit
+import com.robsquared.acidsolitaire.model.spokenName
 
 /** Pick a card and it flashes on the board (face-down cards peek face-up for a moment). */
 @Composable
@@ -50,7 +51,7 @@ fun CardFinderDialog(game: GameController, onDismiss: () -> Unit) {
                     items(cards) { card ->
                         Image(
                             sprite(card.imageName(game.settings.cardStyle)),
-                            contentDescription = "${card.rankName} of ${card.suit.imageName}",
+                            contentDescription = card.spokenName,
                             modifier = Modifier
                                 .aspectRatio(72f / 100f)
                                 .clickable {
