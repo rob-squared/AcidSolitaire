@@ -80,6 +80,7 @@ final class GameController: ObservableObject {
         sound.play(.newGame)
         updateMovesStatus(playSound: false)
         save()
+        Speech.say("New game. \(board.kind.title), game \(board.kind.numberPrefix)\(board.gameNumber).")
     }
 
     /// Replays the same deal from the start without counting a loss.
@@ -100,6 +101,7 @@ final class GameController: ObservableObject {
         sound.play(.newGame)
         updateMovesStatus(playSound: false)
         save()
+        Speech.say("Game restarted.")
     }
 
     private func abandonIfNeeded() {
@@ -119,9 +121,17 @@ final class GameController: ObservableObject {
         var b = board
         switch b.tapStock() {
         case .nothing: return
-        case .blocked: sound.play(.tick)
-        case .recycled: commit(b, sound: .recycle)
-        case .dealt: commit(b, sound: .draw)
+        case .blocked:
+            sound.play(.tick)
+            Speech.say("You can't deal while a column is empty.")
+        case .recycled:
+            commit(b, sound: .recycle, announce: "Waste pile turned back into the deck.")
+        case .dealt:
+            let text: String
+            if b.kind == .spider { text = "Dealt a new row." }
+            else if let top = b.waste.last { text = (b.drawCount == 3 ? "Turned over 3 cards, " : "Turned over ") + top.spokenName + (b.drawCount == 3 ? " on top." : ".") }
+            else { text = "" }
+            commit(b, sound: .draw, announce: text)
         }
     }
 
@@ -132,11 +142,41 @@ final class GameController: ObservableObject {
         Haptics.cardTouched()
         sound.play(.tick)                                  // the touch
         if let m = board.smartMove(from: loc.pile, index: loc.index) {
+            let text = board.describe(m)
             var b = board
             b.apply(m)
-            commit(b, sound: nil)
+            commit(b, sound: nil, announce: text)
             moveSounds(toFoundation: m.to.isFoundation, liftDelay: 0.08)
         }
+    }
+
+    // MARK: - Screen readers (BoardAccessibility.swift)
+
+    /// Double-tap on a pile with VoiceOver: deal from the deck, or make the most useful move from that pile.
+    func accessibilityPlay(_ pile: PileRef) {
+        guard !board.finished else { return }
+        if pile == .stock { tapStock(); return }
+        let moves = board.accessibleMoves(from: pile)
+        let top = board.pile(pile).count - 1
+        // A useful move if there is one, else what Tap to Move would do with the top card, else any legal move.
+        guard let m = moves.first(where: { board.hintScore($0) > 0 })
+                ?? (top >= 0 ? board.smartMove(from: pile, index: top) : nil)
+                ?? moves.first else {
+            sound.play(.tick)
+            Speech.say("No moves from \(board.spokenName(pile)).")
+            return
+        }
+        accessibilityMove(m)
+    }
+
+    /// A move picked from a pile's VoiceOver actions list.
+    func accessibilityMove(_ m: Move) {
+        guard !board.finished, board.canApply(m) else { return }
+        let text = board.describe(m)
+        var b = board
+        b.apply(m)
+        commit(b, sound: nil, announce: text)
+        moveSounds(toFoundation: m.to.isFoundation, liftDelay: 0)
     }
 
     /// IDs of the cards that would be lifted by grabbing `id`, or nil if it can't be dragged.
@@ -152,9 +192,10 @@ final class GameController: ObservableObject {
         for dest in candidates {
             let m = Move(from: loc.pile, index: loc.index, to: dest)
             if board.canApply(m) {
+                let text = board.describe(m)
                 var b = board
                 b.apply(m)
-                commit(b, sound: nil)
+                commit(b, sound: nil, announce: text)
                 moveSounds(toFoundation: dest.isFoundation, liftDelay: 0)
                 return true
             }
@@ -175,6 +216,7 @@ final class GameController: ObservableObject {
         withAnimation(Self.moveAnimation) { board = carryOver(into: prev) }
         updateMovesStatus(playSound: false)
         save()
+        Speech.say("Undone.")
     }
 
     func redo() {
@@ -185,6 +227,7 @@ final class GameController: ObservableObject {
         withAnimation(Self.moveAnimation) { board = carryOver(into: next) }
         updateMovesStatus()
         save()
+        Speech.say("Redone.")
     }
 
     /// Time, hints and the "started" flag aren't rolled back by undo/redo.
@@ -203,10 +246,14 @@ final class GameController: ObservableObject {
         if let m = board.bestHint() {
             hintCardID = board.pile(m.from)[m.index].id
             hintTarget = m.to
+            Speech.say("Hint: move " + board.describe(m) + ".")
         } else if (board.kind == .solitaire && !(board.stock.isEmpty && board.waste.isEmpty))
                     || (board.kind == .spider && !board.stock.isEmpty) {
             hintTarget = .stock
+            Speech.say(board.kind == .spider ? "Hint: deal a new row from the deck."
+                       : board.stock.isEmpty ? "Hint: turn the waste pile back over." : "Hint: turn over a card from the deck.")
         } else {
+            Speech.say("No hints. There are no useful moves.")
             return
         }
         // Like the original: the hint stays up until the next move (or undo, new game…), with its own sound.
@@ -218,6 +265,10 @@ final class GameController: ObservableObject {
         findTask?.cancel()
         let ids = board.allCards.filter { $0.rank == rank && $0.suit == suit }.map(\.id)
         withAnimation { foundCardIDs = Set(ids) }
+        if Speech.isOn, let card = board.allCards.first(where: { $0.rank == rank && $0.suit == suit }) {
+            let places = ids.map { board.spokenLocation(of: $0) }
+            Speech.say("\(card.spokenName) is " + places.joined(separator: ", and another is ") + ".")
+        }
         findTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 2_500_000_000)
             guard !Task.isCancelled else { return }
@@ -233,7 +284,7 @@ final class GameController: ObservableObject {
         sound.play(toFoundation ? .foundation : .land, after: liftDelay + 0.13)
     }
 
-    private func commit(_ newBoard: Board, sound effect: SoundEffect?) {
+    private func commit(_ newBoard: Board, sound effect: SoundEffect?, announce: String? = nil) {
         cancelTasks()
         let before = board
         undoStack.append(before)
@@ -245,6 +296,10 @@ final class GameController: ObservableObject {
             stats.recordStart(kind: board.kind, number: board.gameNumber)
         }
         if let effect { sound.play(effect) }
+        if Speech.isOn {
+            let parts = [announce ?? "", board.spokenChanges(since: before)].filter { !$0.isEmpty }
+            Speech.say(parts.joined(separator: ". "))
+        }
         runAutoMoves()
         save()
     }
@@ -253,14 +308,20 @@ final class GameController: ObservableObject {
         autoTask = Task { [weak self] in
             guard let self else { return }
             var flips = 0   // deck turns since the last card went up (a safety stop; finishing always succeeds)
+            var spoken: [String] = []   // cards that went up, read out once at the end
             while self.settings.autoMoveToFoundation {
                 if let m = self.board.nextAutoMove() {
                     try? await Task.sleep(nanoseconds: 120_000_000)
                     if Task.isCancelled { return }
                     var b = self.board
+                    let before = b
+                    let name = b.pile(m.from)[m.index].spokenName
                     guard b.apply(m) else { break }
                     withAnimation(Self.moveAnimation) { self.board = b }
                     self.sound.play(.foundation)
+                    spoken.append(name)
+                    let changes = b.spokenChanges(since: before)
+                    if !changes.isEmpty { spoken.append(changes) }
                     flips = 0
                 } else if self.board.wantsAutoFlip,
                           flips < 2 * (self.board.stock.count + self.board.waste.count) + 2 {
@@ -277,6 +338,9 @@ final class GameController: ObservableObject {
                 }
             }
             if Task.isCancelled { return }
+            if !spoken.isEmpty, !self.board.isWon {
+                Speech.say(spoken.count > 6 ? "Cards moved to the foundations." : "To the foundation: " + spoken.joined(separator: ", ") + ".")
+            }
             self.checkWin()
             self.updateMovesStatus()
             self.save()
@@ -293,6 +357,7 @@ final class GameController: ObservableObject {
         redoStack = []
         sound.play(.win)
         withAnimation(.easeIn(duration: 0.6)) { showWin = true }
+        Speech.say(winLines().prefix(4).joined(separator: ". ") + ".")
         Task { await WallpaperManager.shared.randomizeForWin() }
         save()
     }
@@ -310,6 +375,8 @@ final class GameController: ObservableObject {
         }
         guard status != movesStatus else { return }
         if status == .none && playSound { sound.play(.lose, volumeScale: 0.7) }
+        if status == .oneLeft { Speech.say("One useful move left.") }
+        if status == .none { Speech.say("No useful moves left. Undo, or start a new game.") }
         withAnimation(.easeInOut(duration: 0.45)) { movesStatus = status }
     }
 

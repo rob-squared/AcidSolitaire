@@ -33,13 +33,15 @@ struct BackgroundSettingsView: View {
                                 .scaledToFill()
                                 .frame(width: 44, height: 44)
                                 .clipShape(RoundedRectangle(cornerRadius: 6))
+                                .accessibilityHidden(true)
                             Text(w.title).foregroundStyle(.primary)
                             Spacer()
                             if settings.wallpaperMode == .builtin && settings.builtinWallpaper == w.id {
-                                Image(systemName: "checkmark").foregroundStyle(.tint)
+                                Image(systemName: "checkmark").foregroundStyle(.tint).accessibilityHidden(true)
                             }
                         }
                     }
+                    .accessibilityAddTraits(settings.wallpaperMode == .builtin && settings.builtinWallpaper == w.id ? .isSelected : [])
                 }
             }
 

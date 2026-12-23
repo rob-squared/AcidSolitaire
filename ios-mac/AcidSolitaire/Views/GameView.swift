@@ -118,6 +118,9 @@ struct GameView: View {
                 .frame(width: geo.size.width, height: geo.size.height)
                 .contentShape(Rectangle())
                 .gesture(boardGesture(layout: layout, placements: placements))
+                // Screen readers see one element per pile instead of the card pictures (BoardAccessibility.swift).
+                .accessibilityElement(children: .contain)
+                .accessibilityChildren { BoardAccessibilityLayer(game: game, layout: layout) }
                 .overlay(alignment: .bottom) {
                     if game.movesStatus == .oneLeft && !game.showWin {
                         OneMoveLeftBanner()

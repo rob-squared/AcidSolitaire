@@ -28,9 +28,11 @@ struct HelpView: View {
                                 Image("logo_\(game)")
                                     .resizable()
                                     .frame(width: 44, height: 44)
+                                    .accessibilityHidden(true)
                             }
                             Text(h)
                                 .font(.title3.weight(.semibold))
+                                .accessibilityAddTraits(.isHeader)
                         }
                         .padding(.top, i == 0 ? 4 : 18)
                     } else if let p = block.p {

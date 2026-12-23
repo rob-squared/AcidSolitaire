@@ -338,6 +338,7 @@ struct MacSettingsPanel: View {
                 Button { wallpaper.useBuiltin(w.id) } label: {
                     VStack(spacing: 4) {
                         Image(w.id).resizable().scaledToFill()
+                            .accessibilityHidden(true)
                             .frame(width: 64, height: 64)
                             .clipShape(RoundedRectangle(cornerRadius: 8))
                             .overlay(RoundedRectangle(cornerRadius: 8).stroke(on ? Look.blue : Color.clear, lineWidth: 3))
@@ -347,6 +348,7 @@ struct MacSettingsPanel: View {
                     .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
     }
@@ -401,11 +403,12 @@ struct MacSettingsPanel: View {
             Image("card_back").resizable().frame(width: 54, height: 75)
         }
         .frame(maxWidth: .infinity)
+        .accessibilityHidden(true)
     }
 
     private var about: some View {
         VStack(spacing: 6) {
-            Image("logo_solitaire").resizable().frame(width: 80, height: 80)
+            Image("logo_solitaire").resizable().frame(width: 80, height: 80).accessibilityHidden(true)
             Text("AcidSolitaire Collection").font(.system(size: 15, weight: .semibold))
             Text(versionText).foregroundStyle(Look.secondary)
             Link("Privacy Policy", destination: URL(string: "https://sites.google.com/rob-squared.com/acidsolitaire/home")!)
@@ -527,8 +530,8 @@ struct HelpContent: View {
             ForEach(Array(blocks.enumerated()), id: \.offset) { i, b in
                 if let h = b.h {
                     HStack(spacing: 12) {
-                        if let g = b.game { Image("logo_\(g)").resizable().frame(width: 44, height: 44) }
-                        Text(h).font(.system(size: 16, weight: .semibold))
+                        if let g = b.game { Image("logo_\(g)").resizable().frame(width: 44, height: 44).accessibilityHidden(true) }
+                        Text(h).font(.system(size: 16, weight: .semibold)).accessibilityAddTraits(.isHeader)
                     }
                     .padding(.top, i == 0 ? 4 : 18)
                 } else if let p = b.p {

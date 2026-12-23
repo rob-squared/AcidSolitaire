@@ -43,9 +43,11 @@ struct GameToolbar: View {
                 .hiddenOnWin(onlyNewGame)
             // Note: the original art names are swapped — "btn_redo" is the orange arrow and "btn_undo" the red one.
             button(5, "btn_redo", label: "Redo\nMove", action: onRedo).opacity(canRedo ? 1 : 0.45)
+                .accessibilityValue(canRedo ? "" : "Unavailable")
                 .keyboardShortcut("z", modifiers: [.command, .shift])
                 .hiddenOnWin(onlyNewGame)
             button(6, "btn_undo", label: "Undo\nMove", action: onUndo).opacity(canUndo ? 1 : 0.45)
+                .accessibilityValue(canUndo ? "" : "Unavailable")
                 .keyboardShortcut("z", modifiers: .command)
                 .hiddenOnWin(onlyNewGame)
             button(7, "btn_hint", label: "Sparkle\nHint", action: onHint)

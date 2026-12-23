@@ -169,7 +169,9 @@ struct AnimatedTitleView: View {
             DispatchQueue.main.asyncAfter(deadline: .now() + total) { finished = true }
         }
         .allowsHitTesting(false)
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel(text)
+        .accessibilityAddTraits(.isHeader)
     }
 }
 

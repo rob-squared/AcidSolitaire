@@ -41,7 +41,7 @@ struct CardFinderView: View {
                                 .aspectRatio(72.0 / 100.0, contentMode: .fit)
                         }
                         .buttonStyle(PressScaleStyle())
-                        .accessibilityLabel("\(card.rankName) of \(entry.suit.imageName)")
+                        .accessibilityLabel(card.spokenName)
                     }
                 }
                 .padding(8)

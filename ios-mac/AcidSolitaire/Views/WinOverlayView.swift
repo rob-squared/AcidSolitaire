@@ -57,6 +57,10 @@ struct WinOverlayView: View {
                 .frame(maxHeight: .infinity, alignment: .top)
                 .padding(.top, 28)
         }
+        // The stats crawl and fact ticker are drawn as pictures; screen readers get them as text.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(lines.joined(separator: ". ") + ". " + phrases.joined(separator: " "))
+        .accessibilityAddTraits(.isHeader)
         .onReceive(fireworkTimer) { _ in
             SoundManager.shared.play(.firework, volumeScale: 0.5)
         }

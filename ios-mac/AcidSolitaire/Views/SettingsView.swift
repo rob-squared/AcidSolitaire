@@ -223,6 +223,9 @@ struct StatsCardView: View {
             }
             .frame(height: 56)
         }
+        // Read as one sentence instead of separate numbers.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Won \(s.won) of \(s.played) games, \(Int(s.winPercentage.rounded(.down))) percent. Game number \(gameLabel). Current win streak \(s.currentWinStreak).")
     }
 }
 
@@ -414,6 +417,7 @@ struct GeneralSettingsView: View {
                     Image("card_back").resizable().frame(width: 54, height: 75)
                 }
                 .frame(maxWidth: .infinity)
+                .accessibilityHidden(true)
             }
 
             Section {
@@ -460,6 +464,7 @@ struct AboutView: View {
                 Image("logo_solitaire")
                     .resizable()
                     .frame(width: 110, height: 110)
+                    .accessibilityHidden(true)
                     .padding(.top, 20)
                 Text("AcidSolitaire Collection")
                     .font(.title2.weight(.semibold))

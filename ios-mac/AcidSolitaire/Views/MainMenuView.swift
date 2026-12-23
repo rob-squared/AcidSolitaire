@@ -17,6 +17,7 @@ struct MainMenuView: View {
             ZStack {
                 CardWallView()
                     .ignoresSafeArea()
+                    .accessibilityHidden(true)
 
                 RadialGradient(colors: [.white.opacity(0.35), .clear, .black.opacity(0.55)],
                                center: .top, startRadius: 10, endRadius: geo.size.height * 0.9)
@@ -27,6 +28,8 @@ struct MainMenuView: View {
                     Image("title_collection")
                         .resizable()
                         .scaledToFit()
+                        .accessibilityLabel("AcidSolitaire Collection")
+                        .accessibilityAddTraits(.isHeader)
                         .frame(maxWidth: min(geo.size.width * 0.8, 420))
                         .shadow(color: .black, radius: 4)
                         .padding(.top, 16)
@@ -34,6 +37,7 @@ struct MainMenuView: View {
                     Image("redmercury_logo")
                         .resizable()
                         .scaledToFit()
+                        .accessibilityHidden(true)
                         .frame(maxWidth: min(geo.size.width * 0.86, 334))   // image is trimmed to the logo, so this centres it
                         .opacity(0.85)
                         .padding(.bottom, 12)
