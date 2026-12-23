@@ -146,8 +146,9 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
-  mac:
-    name: Mac
+  apple:
+    # One job for both, because GitHub's Mac runners are sometimes scarce.
+    name: Mac, iPhone and iPad
     runs-on: macos-26
     timeout-minutes: 60
     defaults:
@@ -157,7 +158,7 @@ jobs:
       CERT_BASE64: ${{ secrets.MAC_CERT_P12_BASE64 }}
     steps:
       - uses: actions/checkout@v7
-      - name: Build (Universal, Apple silicon and Intel)
+      - name: Build the Mac app (Universal, Apple silicon and Intel)
         run: |
           xcodebuild build -project AcidSolitaire.xcodeproj -scheme AcidSolitaire -configuration Release \
             -destination 'generic/platform=macOS,variant=Mac Catalyst' -derivedDataPath build/dd \
@@ -203,24 +204,15 @@ jobs:
           name: ${{ env.CERT_BASE64 != '' && 'release-mac' || 'mac-test-build' }}
           path: dist/*
           if-no-files-found: error
-
-  ios:
-    # Checks that the iPhone/iPad app builds. Upload to the App Store from Xcode as usual.
-    name: iPhone and iPad (build check)
-    runs-on: macos-26
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v7
-      - name: Build
-        working-directory: ios-mac
+      - name: Check that the iPhone and iPad app builds (upload it from Xcode as usual)
         run: |
           xcodebuild build -project AcidSolitaire.xcodeproj -scheme AcidSolitaire -configuration Release \
-            -destination 'generic/platform=iOS' -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO
+            -destination 'generic/platform=iOS' -derivedDataPath build/dd-ios CODE_SIGNING_ALLOWED=NO
 
   release:
     name: Draft release
     if: github.event_name == 'push' && github.ref_type == 'tag'
-    needs: [web-linux, windows, android, mac, ios]
+    needs: [web-linux, windows, android, apple]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
