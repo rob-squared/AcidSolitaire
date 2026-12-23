@@ -1,7 +1,7 @@
 # AcidSolitaire Collection
 
 Solitaire, Freecell and Spider — the 2009 AcidSolitaire Collection rebuilt for current devices.
-Version 1.0 · App ID `com.robsquared.acidsolitaire` (iPhone, iPad, Mac, Android) · Copyright (C) 2026 robsquared ·
+Version 1.2 · App ID `com.robsquared.acidsolitaire` (iPhone, iPad, Mac, Android) · Copyright (C) 2026 robsquared ·
 [Privacy Policy](https://sites.google.com/rob-squared.com/acidsolitaire/home)
 
 | Folder | Platform | How to build |
@@ -9,7 +9,7 @@ Version 1.0 · App ID `com.robsquared.acidsolitaire` (iPhone, iPad, Mac, Android
 | `ios-mac/` | iPhone, iPad and Mac (SwiftUI, Mac Catalyst) | Open `ios-mac/AcidSolitaire.xcodeproj` in Xcode 16+ |
 | `android/` | Android (Kotlin, Jetpack Compose) | Open the `android` folder in Android Studio |
 | `windows/` | Windows (.NET 8, WPF) | In `windows/`: `dotnet publish -c Release -r win-x64 --self-contained false`. Microsoft Store package: `.\Packaging\build-msix.ps1` (see `windows/README.md`) |
-| `linux/` | Ubuntu / Xubuntu (Python + WebKitGTK) | In `linux/`: `./build-deb.sh`, then `sudo apt install ./acidsolitaire_1.0.0_all.deb` |
+| `linux/` | Ubuntu / Xubuntu (Python + WebKitGTK) | In `linux/`: `./build-deb.sh`, then `sudo apt install ./acidsolitaire_1.2.0_all.deb` |
 | `web/` | Browser / installable web app | Upload the contents of `web/` to any static host |
 
 Each folder has its own README with details.

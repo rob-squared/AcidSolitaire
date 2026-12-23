@@ -1,9 +1,9 @@
 #!/bin/sh
 # Builds acidsolitaire_<version>_all.deb for Ubuntu/Xubuntu 22.04 and newer (and Debian 12+).
 # Needs only dpkg-deb, which every Ubuntu has. Install the result with:
-#   sudo apt install ./acidsolitaire_1.0.0_all.deb
+#   sudo apt install ./acidsolitaire_1.2.0_all.deb
 set -e
-VERSION=1.0.0
+VERSION=1.2.0
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(mktemp -d)"
 chmod 755 "$ROOT"

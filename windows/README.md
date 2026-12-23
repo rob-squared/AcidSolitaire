@@ -27,7 +27,7 @@ that builds the package. Microsoft signs and hosts MSIX packages for free, so no
    This builds x64 and Arm64 versions (self-contained, so players don't need .NET) and bundles them into
    `bin\msix\AcidSolitaire_<version>.msixbundle`. Upload that file in the **Packages** step of your submission.
    If PowerShell refuses to run the script, run it with `powershell -ExecutionPolicy Bypass -File .\Packaging\build-msix.ps1`.
-4. For each update, raise `<Version>` in `AcidSolitaire.csproj` (1.0.0 → 1.0.1 …). The package version is
+4. For each update, raise `<Version>` in `AcidSolitaire.csproj` (1.2.0 → 1.2.1 …). The package version is
    that number with `.0` on the end, as the Store requires.
 
 To try the package on your own PC before uploading, run `.\Packaging\build-msix.ps1 -Architectures x64 -Sign`.

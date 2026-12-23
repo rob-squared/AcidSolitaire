@@ -35,7 +35,7 @@ It opens full screen with its own icon and works offline after the first visit.
 
 ## Updating
 After changing any file, edit the `VERSION` line at the top of `sw.js`
-(for example `acidsolitaire-web-1.0.1`) so returning visitors get the new files.
+(for example `acidsolitaire-web-1.2.1`) so returning visitors get the new files.
 
 ## Where things are saved
 In each visitor's own browser (localStorage and IndexedDB): settings, stats, games in progress,

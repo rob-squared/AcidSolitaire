@@ -12,7 +12,7 @@ sliding toward you (drag up or down to scrub them) and a random fact across the 
 ## Install — option 1: the .deb (recommended)
 
 ```
-sudo apt install ./acidsolitaire_1.0.0_all.deb
+sudo apt install ./acidsolitaire_1.2.0_all.deb
 ```
 
 `apt` pulls in anything missing. Then open **AcidSolitaire Collection** from the Games

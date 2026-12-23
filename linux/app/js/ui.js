@@ -202,7 +202,7 @@
       <h3>About</h3>
       <div class="group about">
         <img src="icons/icon-192.png" alt="">
-        <div><b>AcidSolitaire Collection</b><br><span class="note">Version 1.0</span><br><a href="${PRIVACY_URL}" target="_blank" rel="noopener">Privacy Policy</a></div>
+        <div><b>AcidSolitaire Collection</b><br><span class="note">Version 1.2</span><br><a href="${PRIVACY_URL}" target="_blank" rel="noopener">Privacy Policy</a></div>
       </div>
       <pre class="legal">${esc(LEGAL)}</pre>
       <div class="note">Keyboard: Ctrl/⌘+Z undo · Ctrl+Y or ⇧⌘Z redo · N new game · H hint · F card finder · Esc game collection</div>
