@@ -1,0 +1,33 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <!-- Never change UpgradeCode: it's how a new version finds and replaces the old one. -->
+  <Package Name="AcidSolitaire Collection" Manufacturer="robsquared" Version="$(AppVersion)"
+           UpgradeCode="5C8C3FBB-38D5-46F3-9F8A-3C5BDAAD6CB6" Scope="perMachine">
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of AcidSolitaire Collection is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="AppIcon" SourceFile="..\Assets\app.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon" />
+
+    <StandardDirectory Id="ProgramFiles6432Folder">
+      <Directory Id="INSTALLFOLDER" Name="AcidSolitaire Collection" />
+    </StandardDirectory>
+
+    <Feature Id="Main">
+      <Files Include="$(AppDir)\**" Directory="INSTALLFOLDER" />
+      <Component Id="StartMenuShortcut" Directory="ProgramMenuFolder">
+        <Shortcut Id="StartMenu" Name="AcidSolitaire Collection" Icon="AppIcon"
+                  Target="[INSTALLFOLDER]AcidSolitaire.exe" WorkingDirectory="INSTALLFOLDER" />
+        <RegistryValue Root="HKCU" Key="Software\robsquared\AcidSolitaire" Name="StartMenuShortcut"
+                       Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </Feature>
+
+    <!-- Welcome, choose folder, install. The license page is skipped. -->
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+    <UI>
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="InstallDirDlg" Order="10" />
+      <Publish Dialog="InstallDirDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="10" />
+    </UI>
+  </Package>
+</Wix>

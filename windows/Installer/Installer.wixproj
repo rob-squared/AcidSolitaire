@@ -1,0 +1,27 @@
+<!--
+  Builds the .msi installer. From the windows folder:
+      dotnet build Installer -c Release -p:Platform=x64      (or arm64)
+  It publishes the app first. The version comes from <Version> in AcidSolitaire.csproj.
+-->
+<Project Sdk="WixToolset.Sdk/5.0.2">
+
+  <PropertyGroup>
+    <Platform Condition="'$(Platform)' == '' or '$(Platform)' == 'AnyCPU'">x64</Platform>
+    <InstallerPlatform>$(Platform)</InstallerPlatform>
+    <OutputName>AcidSolitaire-Windows-$(Platform)</OutputName>
+    <AppProject>$(MSBuildProjectDirectory)\..\AcidSolitaire.csproj</AppProject>
+    <AppDir>$(MSBuildProjectDirectory)\obj\app-$(Platform)</AppDir>
+    <AppVersion>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(AppProject)')), '(?&lt;=&lt;Version&gt;)[^&lt;]+'))</AppVersion>
+    <DefineConstants>$(DefineConstants);AppDir=$(AppDir);AppVersion=$(AppVersion)</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="WixToolset.UI.wixext" Version="5.0.2" />
+  </ItemGroup>
+
+  <Target Name="PublishApp" BeforeTargets="BeforeBuild">
+    <RemoveDir Directories="$(AppDir)" />
+    <Exec Command="dotnet publish &quot;$(AppProject)&quot; -c Release -r win-$(Platform) --self-contained true -p:DebugType=none -o &quot;$(AppDir)&quot;" />
+  </Target>
+
+</Project>

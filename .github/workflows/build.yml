@@ -60,6 +60,32 @@ jobs:
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             Compress-Archive "publish/AcidSolitaire-$arch" "../dist/AcidSolitaire-Windows-$arch.zip"
           }
+      - name: Build the .msi installers
+        run: |
+          foreach ($arch in 'x64', 'arm64') {
+            dotnet build Installer -c Release "-p:Platform=$arch"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          Get-ChildItem Installer/bin -Recurse -Filter *.msi | Copy-Item -Destination ../dist
+          if (@(Get-ChildItem ../dist -Filter *.msi).Count -ne 2) { throw 'Expected two .msi files' }
+      - name: Install the x64 .msi, check it, and uninstall it
+        run: |
+          $msi = (Resolve-Path ../dist/AcidSolitaire-Windows-x64.msi).Path
+          $exe = "$env:ProgramFiles/AcidSolitaire Collection/AcidSolitaire.exe"
+          $lnk = "$env:ProgramData/Microsoft/Windows/Start Menu/Programs/AcidSolitaire Collection.lnk"
+          $p = Start-Process msiexec -ArgumentList '/i', "`"$msi`"", '/qn', '/l*v', "$env:RUNNER_TEMP/msi.log" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Get-Content "$env:RUNNER_TEMP/msi.log" -Tail 60; throw "Install failed ($($p.ExitCode))" }
+          if (-not (Test-Path $exe)) { throw 'The app was not installed' }
+          if (-not (Test-Path $lnk)) { throw 'The Start menu shortcut is missing' }
+          Write-Host "Installed version: $((Get-Item $exe).VersionInfo.FileVersion)"
+          $app = Start-Process $exe -PassThru
+          Start-Sleep 8
+          if ($app.HasExited) { throw "The app closed on launch ($($app.ExitCode))" }
+          Stop-Process -Id $app.Id -Force
+          $app.WaitForExit()
+          $p = Start-Process msiexec -ArgumentList '/x', "`"$msi`"", '/qn' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Uninstall failed ($($p.ExitCode))" }
+          if (Test-Path $exe) { throw 'Uninstall left the app behind' }
       - uses: actions/upload-artifact@v7
         with:
           name: release-windows

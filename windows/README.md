@@ -8,7 +8,14 @@ or make a standalone build:
 
     dotnet publish -c Release -r win-x64 --self-contained false
 
-Needs the .NET 8 SDK (or newer) on Windows. No NuGet packages are used.
+Needs the .NET 8 SDK (or newer) on Windows. The app uses no NuGet packages.
+
+## Installer (MSI)
+
+    dotnet build Installer -c Release -p:Platform=x64
+
+Use `arm64` for ARM PCs. The `.msi` lands under `Installer\bin\`. It installs to Program Files with a Start menu
+shortcut, includes .NET, and replaces an older installed version. The WiX tools it needs download by themselves.
 
 ## Microsoft Store package (MSIX)
 
