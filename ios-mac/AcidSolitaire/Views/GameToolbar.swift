@@ -154,6 +154,8 @@ struct WallpaperBackground: View {
         }
         .animation(.easeInOut(duration: 0.6), value: wallpaper.photoImage)
         .animation(.easeInOut(duration: 0.6), value: settings.builtinWallpaper)
+        // Decoration only: VoiceOver skips it (it covers the whole screen and would trap swiping).
+        .accessibilityHidden(true)
     }
 
     @ViewBuilder
