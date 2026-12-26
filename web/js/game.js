@@ -259,7 +259,8 @@
     G.undoStack = []; G.redoStack = [];
     Sound.play('win');
     G.showWin = true;
-    Wallpaper.randomizeForWin();
+    // Wait until the win screen has faded in and covers the game, so the new background is never seen early.
+    setTimeout(() => Wallpaper.randomizeForWin(), 1000);
   }
 
   function updateMovesStatus(playSound) {

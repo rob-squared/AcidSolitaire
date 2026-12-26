@@ -188,6 +188,10 @@ struct GameView: View {
             .resizable()
             .interpolation(.high)
             .frame(width: p.frame.width, height: p.frame.height)
+            // Switch face/back at once instead of cross-fading during the move. Otherwise, when the waste pile is
+            // turned back over, the card landing on top of the deck (the next one drawn) shows its face briefly.
+            // The card still glides to its new place: the position animation is applied further out.
+            .transaction { $0.animation = nil }
             .overlay {
                 if game.hintCardID == p.id {
                     RoundedRectangle(cornerRadius: radius)

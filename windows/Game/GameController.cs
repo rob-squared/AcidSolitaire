@@ -315,6 +315,13 @@ public sealed class GameController
         Notify();
     }
 
+    /// <summary>Wait until the win screen has faded in and covers the game, so the new background is never seen early.</summary>
+    private async void RandomizeWallpaperAfterWin()
+    {
+        await Task.Delay(1000);
+        Wallpaper.RandomizeForWin();
+    }
+
     private void CheckWin()
     {
         if (!Board.IsWon || Board.Finished) return;
@@ -325,7 +332,7 @@ public sealed class GameController
         _redo.Clear();
         Sound.Play(SoundEffect.Win);
         ShowWin = true;
-        Wallpaper.RandomizeForWin();
+        RandomizeWallpaperAfterWin();
         Save();
     }
 

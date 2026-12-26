@@ -400,7 +400,11 @@ class GameController(app: Application) : AndroidViewModel(app) {
         sound.play(SoundEffect.WIN)
         showWin = true
         Speech.say(winLines().take(4).joinToString(". ") + ".")
-        viewModelScope.launch { wallpaper.randomizeForWin() }
+        // Wait until the win screen has faded in and covers the game, so the new background is never seen early.
+        viewModelScope.launch {
+            delay(1000)
+            wallpaper.randomizeForWin()
+        }
         save()
     }
 

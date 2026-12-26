@@ -1,6 +1,6 @@
 /* Offline support: caches every file on first visit, then serves from the cache.
    Bump VERSION whenever you change any file so visitors get the update. */
-const VERSION = 'acidsolitaire-web-1.2.0';
+const VERSION = 'acidsolitaire-web-1.2.1';
 const FILES = [
   "./",
   "index.html",

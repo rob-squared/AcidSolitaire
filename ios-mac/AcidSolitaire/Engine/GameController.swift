@@ -358,7 +358,11 @@ final class GameController: ObservableObject {
         sound.play(.win)
         withAnimation(.easeIn(duration: 0.6)) { showWin = true }
         Speech.say(winLines().prefix(4).joined(separator: ". ") + ".")
-        Task { await WallpaperManager.shared.randomizeForWin() }
+        // Wait until the win screen has faded in and covers the game, so the new background is never seen early.
+        Task {
+            try? await Task.sleep(nanoseconds: 1_000_000_000)
+            await WallpaperManager.shared.randomizeForWin()
+        }
         save()
     }
 
