@@ -58,7 +58,7 @@ parts:
     override-build: |
       craftctl default
       sed -i 's|^Icon=.*|Icon=${SNAP}/usr/lib/acidsolitaire/icons/acidsolitaire.png|' \
-        "$CRAFT_PART_INSTALL/usr/share/applications/acidsolitaire.desktop"
+        "$CRAFT_PART_INSTALL/acidsolitaire.desktop"
     stage-packages:
       - python3-gi
     stage:
