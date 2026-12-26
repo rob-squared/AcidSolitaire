@@ -130,6 +130,11 @@ ul.unfinished .x { border: 0; background: none; color: #999; font-size: 15px; pa
 .wall { display: flex; align-items: center; gap: 8px; border: 2px solid transparent; border-radius: 10px; background: #f2f2f7; padding: 6px; font-size: 14px; cursor: pointer; text-align: left; }
 .wall span { width: 36px; height: 36px; border-radius: 6px; background: center/cover; flex: none; }
 .wall.on { border-color: #0a66d8; background: #e8f0fd; }
+/* Card back picker */
+.backs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 4px 0 10px; }
+.back { display: flex; flex-direction: column; align-items: center; gap: 4px; border: 0; background: none; font: inherit; font-size: 12px; color: inherit; cursor: pointer; padding: 0; }
+.back img { width: 44px; height: 61px; padding: 3px; border: 3px solid transparent; border-radius: 7px; }
+.back.on img { border-color: #0a66d8; }
 
 .toggle { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 15px; cursor: pointer; }
 .toggle input { display: none; }

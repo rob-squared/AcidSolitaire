@@ -9,7 +9,7 @@
   const PRIVACY_URL = 'https://sites.google.com/rob-squared.com/acidsolitaire/home';
 
   const IMAGES = [
-    'card_back', 'slot_green', 'slot_yellow', 'slot_empty', 'slot_recycle', 'sparkle', 'sparkle2', 'bg_starfield',
+    'card_back', 'cardback_saturn', 'cardback_starfield', 'cardback_crab', 'cardback_pickle', 'slot_green', 'slot_yellow', 'slot_empty', 'slot_recycle', 'sparkle', 'sparkle2', 'bg_starfield',
     'logo_solitaire', 'logo_freecell', 'logo_spider', 'logo_shadow', 'title_solitaire', 'title_freecell', 'title_spider',
     'title_collection', 'redmercury_logo',
   ];
@@ -182,7 +182,10 @@
         <div class="label">Spider suits</div>${seg('spiderSuits', [[1, '1 Suit'], [2, '2 Suits'], [4, '4 Suits']], Settings.spiderSuits)}
         <div class="note">Rule changes apply to your next new game.</div>
         <div class="label">Card style</div>${seg('cardStyle', [['default', 'Classic'], ['simple', 'Simple']], Settings.cardStyle)}
-        <div class="cards">${[[3, 1], [2, 12], [1, 10], [0, 7]].map(([su, r]) => `<img src="img/${Settings.cardStyle === 'simple' ? 'smp' : 'def'}_${E.SUITS[su]}${r}.png" alt="">`).join('')}<img src="img/card_back.png" alt=""></div>
+        <div class="cards">${[[3, 1], [2, 12], [1, 10], [0, 7]].map(([su, r]) => `<img src="img/${Settings.cardStyle === 'simple' ? 'smp' : 'def'}_${E.SUITS[su]}${r}.png" alt="">`).join('')}<img src="img/${Settings.cardBackImage}.png" alt=""></div>
+        <div class="label">Card back</div>
+        <div class="backs">${[['blue', 'Blue'], ['saturn', 'Saturn'], ['starfield', 'Starfield'], ['crab', 'Crab'], ['pickle', 'Pickle']].map(([id, name]) =>
+          `<button type="button" class="back ${Settings.cardBack === id ? 'on' : ''}" data-back="${id}" aria-pressed="${Settings.cardBack === id}"><img src="img/${id === 'blue' ? 'card_back' : 'cardback_' + id}.png" alt=""><span>${name}</span></button>`).join('')}</div>
         ${toggle('tapToMove', 'Tap or click a card to move it automatically', Settings.tapToMove)}
         ${toggle('autoMove', 'Auto-move cards to the foundation', Settings.autoMove)}
         <div class="note">You can drag cards back off the foundation piles. A card you drag off stays where you put it and won't be auto-moved back.</div>
@@ -239,6 +242,7 @@
       return;
     }
     if (t.dataset.wall) { Wallpaper.useBuiltin(t.dataset.wall); setTimeout(renderSettings, 50); return; }
+    if (t.dataset.back) { Settings.cardBack = t.dataset.back; renderSettings(); View.invalidate && View.invalidate(); return; }
     if (t.dataset.play) {
       const n = +t.dataset.play;
       if (!(n === Game.board.gameNumber && !Game.board.finished)) Game.newGame(n);

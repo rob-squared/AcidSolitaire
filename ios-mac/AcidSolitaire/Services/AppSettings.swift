@@ -46,6 +46,7 @@ final class AppSettings: ObservableObject {
     @Published var drawCount: Int { didSet { save("drawCount", drawCount) } }
     @Published var spiderSuits: Int { didSet { save("spiderSuits", spiderSuits) } }
     @Published var cardStyle: CardStyle { didSet { save("cardStyle", cardStyle.rawValue) } }
+    @Published var cardBack: CardBack { didSet { save("cardBack", cardBack.rawValue) } }
     @Published var tapToMove: Bool { didSet { save("tapToMove", tapToMove) } }
     @Published var autoMoveToFoundation: Bool { didSet { save("autoMoveToFoundation", autoMoveToFoundation) } }
     @Published var wallpaperMode: WallpaperMode { didSet { save("wallpaperMode", wallpaperMode.rawValue) } }
@@ -66,6 +67,7 @@ final class AppSettings: ObservableObject {
             "drawCount": 1,
             "spiderSuits": 1,
             "cardStyle": CardStyle.standard.rawValue,
+            "cardBack": CardBack.blue.rawValue,
             "tapToMove": true,
             "autoMoveToFoundation": true,
             "wallpaperMode": WallpaperMode.builtin.rawValue,
@@ -81,6 +83,7 @@ final class AppSettings: ObservableObject {
         drawCount = d.integer(forKey: "drawCount")
         spiderSuits = d.integer(forKey: "spiderSuits")
         cardStyle = CardStyle(rawValue: d.string(forKey: "cardStyle") ?? "") ?? .standard
+        cardBack = CardBack(rawValue: d.string(forKey: "cardBack") ?? "") ?? .blue
         tapToMove = d.bool(forKey: "tapToMove")
         autoMoveToFoundation = d.bool(forKey: "autoMoveToFoundation")
         wallpaperMode = WallpaperMode(rawValue: d.string(forKey: "wallpaperMode") ?? "") ?? .builtin
@@ -106,6 +109,7 @@ final class AppSettings: ObservableObject {
             "drawCount": String(drawCount),
             "spiderSuits": String(spiderSuits),
             "cardStyle": cardStyle.rawValue,
+            "cardBack": cardBack.rawValue,
             "tapToMove": String(tapToMove),
             "autoMoveToFoundation": String(autoMoveToFoundation),
             "wallpaperMode": wallpaperMode.rawValue,
@@ -124,6 +128,7 @@ final class AppSettings: ObservableObject {
         if let x = v["drawCount"].flatMap(Int.init), [1, 3].contains(x) { drawCount = x }
         if let x = v["spiderSuits"].flatMap(Int.init), [1, 2, 4].contains(x) { spiderSuits = x }
         if let x = v["cardStyle"].flatMap(CardStyle.init(rawValue:)) { cardStyle = x }
+        if let x = v["cardBack"].flatMap(CardBack.init(rawValue:)) { cardBack = x }
         if let x = v["tapToMove"].flatMap(Bool.init) { tapToMove = x }
         if let x = v["autoMoveToFoundation"].flatMap(Bool.init) { autoMoveToFoundation = x }
         if let x = v["wallpaperMode"].flatMap(WallpaperMode.init(rawValue:)) { wallpaperMode = x }

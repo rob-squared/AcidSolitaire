@@ -414,10 +414,11 @@ struct GeneralSettingsView: View {
                             .interpolation(.high)
                             .frame(width: 54, height: 75)
                     }
-                    Image("card_back").resizable().frame(width: 54, height: 75)
+                    Image(settings.cardBack.imageName).resizable().interpolation(.high).frame(width: 54, height: 75)
                 }
                 .frame(maxWidth: .infinity)
                 .accessibilityHidden(true)
+                CardBackPicker(selection: $settings.cardBack)
             }
 
             Section {
@@ -480,5 +481,41 @@ struct AboutView: View {
             .frame(maxWidth: .infinity)
         }
         .navigationTitle("About")
+    }
+}
+
+/// Card Back: the five backs as small cards with their names; the chosen one has a blue ring.
+struct CardBackPicker: View {
+    @Binding var selection: CardBack
+
+    init(selection: Binding<CardBack>) {
+        _selection = selection
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Card Back")
+            HStack(alignment: .top, spacing: 0) {
+                ForEach(CardBack.allCases) { back in
+                    let on = selection == back
+                    Button { selection = back } label: {
+                        VStack(spacing: 4) {
+                            Image(back.imageName)
+                                .resizable()
+                                .interpolation(.high)
+                                .frame(width: 44, height: 61)
+                                .padding(3)
+                                .overlay(RoundedRectangle(cornerRadius: 7).stroke(on ? Color.accentColor : .clear, lineWidth: 3))
+                                .accessibilityHidden(true)
+                            Text(back.title).font(.caption).foregroundStyle(.primary)
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                }
+            }
+        }
+        .padding(.vertical, 4)
     }
 }

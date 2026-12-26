@@ -114,6 +114,12 @@ public sealed class AppSettings
         set => Set("spiderSuits", value.ToString(CultureInfo.InvariantCulture));
     }
 
+    public CardBack CardBack
+    {
+        get => CardBackInfo.FromRaw(Get("cardBack", "blue")) ?? CardBack.Blue;
+        set => Set("cardBack", value.Raw());
+    }
+
     public CardStyle CardStyle
     {
         get => CardStyleInfo.FromRaw(Get("cardStyle", "default")) ?? CardStyle.Standard;
@@ -223,7 +229,7 @@ public sealed class AppSettings
 
     private static readonly string[] SharedKeys =
     {
-        "volume", "drawCount", "spiderSuits", "cardStyle", "tapToMove", "autoMoveToFoundation",
+        "volume", "drawCount", "spiderSuits", "cardStyle", "cardBack", "tapToMove", "autoMoveToFoundation",
         "wallpaperMode", "builtinWallpaper", "albumIdentifier", "albumTitle", "randomWallpaperOnWin", "lastKind",
     };
 
@@ -235,6 +241,7 @@ public sealed class AppSettings
             ["drawCount"] = DrawCount.ToString(CultureInfo.InvariantCulture),
             ["spiderSuits"] = SpiderSuits.ToString(CultureInfo.InvariantCulture),
             ["cardStyle"] = CardStyle.Raw(),
+            ["cardBack"] = CardBack.Raw(),
             ["tapToMove"] = B(TapToMove),
             ["autoMoveToFoundation"] = B(AutoMoveToFoundation),
             ["wallpaperMode"] = Get("wallpaperMode", "builtin"),
@@ -265,6 +272,9 @@ public sealed class AppSettings
                     break;
                 case "cardStyle":
                     if (CardStyleInfo.FromRaw(value) is CardStyle cs) CardStyle = cs;
+                    break;
+                case "cardBack":
+                    if (CardBackInfo.FromRaw(value) is CardBack cb) CardBack = cb;
                     break;
                 case "tapToMove":
                 case "autoMoveToFoundation":

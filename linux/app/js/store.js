@@ -14,13 +14,13 @@
 
   // ---------------------------------------------------------------- settings
   const DEFAULTS = {
-    volume: '0.8', drawCount: '1', spiderSuits: '1', cardStyle: 'default', tapToMove: 'true',
+    volume: '0.8', drawCount: '1', spiderSuits: '1', cardStyle: 'default', cardBack: 'blue', tapToMove: 'true',
     autoMoveToFoundation: 'true', wallpaperMode: 'builtin', builtinWallpaper: 'bg_felt',
     albumIdentifier: '', albumTitle: '', randomWallpaperOnWin: 'false', lastKind: 'solitaire',
     // web only (not exported)
     currentPhoto: '', reopenInGame: 'false',
   };
-  const SHARED = ['volume', 'drawCount', 'spiderSuits', 'cardStyle', 'tapToMove', 'autoMoveToFoundation',
+  const SHARED = ['volume', 'drawCount', 'spiderSuits', 'cardStyle', 'cardBack', 'tapToMove', 'autoMoveToFoundation',
     'wallpaperMode', 'builtinWallpaper', 'albumIdentifier', 'albumTitle', 'randomWallpaperOnWin', 'lastKind'];
 
   const values = Object.assign({}, DEFAULTS, read('settings', {}));
@@ -45,6 +45,10 @@
     set spiderSuits(v) { this.set('spiderSuits', v); },
     get cardStyle() { return this.get('cardStyle') === 'simple' ? 'simple' : 'default'; },
     set cardStyle(v) { this.set('cardStyle', v); },
+    // The picture on the back of the cards. Blue is the original.
+    get cardBack() { const v = this.get('cardBack'); return ['blue', 'saturn', 'starfield', 'crab', 'pickle'].includes(v) ? v : 'blue'; },
+    set cardBack(v) { this.set('cardBack', v); },
+    get cardBackImage() { return this.cardBack === 'blue' ? 'card_back' : 'cardback_' + this.cardBack; },
     get tapToMove() { return this.get('tapToMove') === 'true'; },
     set tapToMove(v) { this.set('tapToMove', !!v); },
     get autoMove() { return this.get('autoMoveToFoundation') === 'true'; },
@@ -73,6 +77,7 @@
         drawCount: (x) => x === '1' || x === '3',
         spiderSuits: (x) => ['1', '2', '4'].includes(x),
         cardStyle: (x) => x === 'default' || x === 'simple',
+        cardBack: (x) => ['blue', 'saturn', 'starfield', 'crab', 'pickle'].includes(x),
         tapToMove: (x) => x === 'true' || x === 'false',
         autoMoveToFoundation: (x) => x === 'true' || x === 'false',
         randomWallpaperOnWin: (x) => x === 'true' || x === 'false',

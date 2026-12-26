@@ -365,7 +365,7 @@
           roundRect(ctx, at.x + 3, at.y + 5, p.r.w, p.r.h, radius);
           ctx.fill();
         }
-        ctx.drawImage(img(face ? E.cardImage(p.card, style) : 'card_back'), at.x, at.y, p.r.w, p.r.h);
+        ctx.drawImage(img(face ? E.cardImage(p.card, style) : Store.Settings.cardBackImage), at.x, at.y, p.r.w, p.r.h);
         if (Game.hintCard === p.card.id) {
           ctx.lineWidth = Math.max(2.5, p.r.w * 0.05); ctx.strokeStyle = HINT_GREEN;
           roundRect(ctx, at.x, at.y, p.r.w, p.r.h, radius); ctx.stroke();

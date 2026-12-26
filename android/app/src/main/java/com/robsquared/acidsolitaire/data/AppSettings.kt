@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.robsquared.acidsolitaire.model.CardBack
 import com.robsquared.acidsolitaire.model.CardStyle
 import com.robsquared.acidsolitaire.model.GameKind
 
@@ -53,6 +54,7 @@ class AppSettings(context: Context) {
     private var _drawCount by mutableStateOf(prefs.getInt("drawCount", 1))
     private var _spiderSuits by mutableStateOf(prefs.getInt("spiderSuits", 1))
     private var _cardStyle by mutableStateOf(CardStyle.fromRaw(prefs.getString("cardStyle", null)) ?: CardStyle.STANDARD)
+    private var _cardBack by mutableStateOf(CardBack.fromRaw(prefs.getString("cardBack", null)) ?: CardBack.BLUE)
     private var _tapToMove by mutableStateOf(prefs.getBoolean("tapToMove", true))
     private var _autoMove by mutableStateOf(prefs.getBoolean("autoMoveToFoundation", true))
     private var _wallpaperMode by mutableStateOf(WallpaperMode.fromRaw(prefs.getString("wallpaperMode", null)) ?: WallpaperMode.BUILTIN)
@@ -81,6 +83,10 @@ class AppSettings(context: Context) {
     var cardStyle: CardStyle
         get() = _cardStyle
         set(v) { _cardStyle = v; prefs.edit().putString("cardStyle", v.raw).apply() }
+
+    var cardBack: CardBack
+        get() = _cardBack
+        set(v) { _cardBack = v; prefs.edit().putString("cardBack", v.raw).apply() }
 
     var tapToMove: Boolean
         get() = _tapToMove
@@ -131,6 +137,7 @@ class AppSettings(context: Context) {
         "drawCount" to drawCount.toString(),
         "spiderSuits" to spiderSuits.toString(),
         "cardStyle" to cardStyle.raw,
+        "cardBack" to cardBack.raw,
         "tapToMove" to tapToMove.toString(),
         "autoMoveToFoundation" to autoMoveToFoundation.toString(),
         "wallpaperMode" to wallpaperMode.raw,
@@ -148,6 +155,7 @@ class AppSettings(context: Context) {
         v["drawCount"]?.toIntOrNull()?.takeIf { it == 1 || it == 3 }?.let { drawCount = it }
         v["spiderSuits"]?.toIntOrNull()?.takeIf { it in listOf(1, 2, 4) }?.let { spiderSuits = it }
         CardStyle.fromRaw(v["cardStyle"])?.let { cardStyle = it }
+        CardBack.fromRaw(v["cardBack"])?.let { cardBack = it }
         v["tapToMove"]?.toBooleanStrictOrNull()?.let { tapToMove = it }
         v["autoMoveToFoundation"]?.toBooleanStrictOrNull()?.let { autoMoveToFoundation = it }
         WallpaperMode.fromRaw(v["wallpaperMode"])?.let { wallpaperMode = it }

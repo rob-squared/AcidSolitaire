@@ -1,6 +1,6 @@
 /* Offline support: caches every file on first visit, then serves from the cache.
    Bump VERSION whenever you change any file so visitors get the update. */
-const VERSION = 'acidsolitaire-web-1.2.1';
+const VERSION = 'acidsolitaire-web-1.2.2';
 const FILES = [
   "./",
   "index.html",
@@ -37,6 +37,10 @@ const FILES = [
   "img/btn_restart.png",
   "img/btn_undo.png",
   "img/card_back.png",
+  "img/cardback_saturn.png",
+  "img/cardback_starfield.png",
+  "img/cardback_crab.png",
+  "img/cardback_pickle.png",
   "img/card_glow.png",
   "img/def_clubs1.png",
   "img/def_clubs10.png",

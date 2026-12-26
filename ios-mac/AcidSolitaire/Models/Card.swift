@@ -48,6 +48,23 @@ struct Card: Codable, Hashable, Identifiable {
     }
 }
 
+/// The picture on the back of the cards (Settings › Cards). Blue is the original.
+enum CardBack: String, Codable, CaseIterable, Identifiable {
+    case blue, saturn, starfield, crab, pickle
+
+    var id: String { rawValue }
+    var imageName: String { self == .blue ? "card_back" : "cardback_\(rawValue)" }
+    var title: String {
+        switch self {
+        case .blue: return "Blue"
+        case .saturn: return "Saturn"
+        case .starfield: return "Starfield"
+        case .crab: return "Crab"
+        case .pickle: return "Pickle"
+        }
+    }
+}
+
 enum CardStyle: String, Codable, CaseIterable, Identifiable {
     case standard = "default"
     case simple = "simple"

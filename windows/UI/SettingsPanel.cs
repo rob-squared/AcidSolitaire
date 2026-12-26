@@ -274,7 +274,8 @@ public sealed class SettingsPanel : Grid
         _page.Children.Add(Group(
             RowBox(Segmented(new[] { (CardStyle.Standard, CardStyle.Standard.Title()), (CardStyle.Simple, CardStyle.Simple.Title()) },
                 s.CardStyle, v => { s.CardStyle = v; UpdateCardSamples(); }, null)),
-            RowBox(_cardSamples)));
+            RowBox(_cardSamples),
+            RowBox(CardBackPicker())));
         UpdateCardSamples();
 
         // MOVING CARDS
@@ -520,7 +521,7 @@ public sealed class SettingsPanel : Grid
             new Card(2, Suit.Diamonds, 10, true), new Card(3, Suit.Clubs, 7, true),
         };
         foreach (var c in samples) _cardSamples.Children.Add(CardImage(c.ImageName(_game.Settings.CardStyle)));
-        _cardSamples.Children.Add(CardImage("card_back"));
+        _cardSamples.Children.Add(CardImage(_game.Settings.CardBack.ImageName()));
     }
 
     private static UIElement CardImage(string name)
@@ -528,6 +529,32 @@ public sealed class SettingsPanel : Grid
         var img = new System.Windows.Controls.Image { Source = Sprites.Get(name), Width = 54, Height = 75, Stretch = Stretch.Fill, Margin = new Thickness(3, 0, 3, 0) };
         RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
         return img;
+    }
+
+    /// <summary>Card Back: the five backs as small cards with their names; the chosen one has a blue ring.</summary>
+    private UIElement CardBackPicker()
+    {
+        var panel = new StackPanel();
+        panel.Children.Add(new TextBlock { Text = "Card Back", Margin = new Thickness(0, 0, 0, 8) });
+        var row = new UniformGrid { Rows = 1, Columns = CardBackInfo.All.Length };
+        var frames = new List<(Border Frame, CardBack Back)>();
+        void Mark() { foreach (var (f, b) in frames) f.BorderBrush = b == _game.Settings.CardBack ? Blue : Brushes.Transparent; }
+        foreach (var back in CardBackInfo.All)
+        {
+            var img = new System.Windows.Controls.Image { Source = Sprites.Get(back.ImageName()), Width = 44, Height = 61, Stretch = Stretch.Fill };
+            RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
+            var frame = new Border { BorderThickness = new Thickness(3), CornerRadius = new CornerRadius(7), Padding = new Thickness(3), Child = img, HorizontalAlignment = HorizontalAlignment.Center };
+            var tile = new StackPanel { Cursor = Cursors.Hand, Background = Brushes.Transparent };
+            tile.Children.Add(frame);
+            tile.Children.Add(new TextBlock { Text = back.Title(), FontSize = 11, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 4, 0, 0) });
+            var b = back;
+            tile.MouseLeftButtonUp += (_, _) => { _game.Settings.CardBack = b; Mark(); UpdateCardSamples(); };
+            frames.Add((frame, back));
+            row.Children.Add(tile);
+        }
+        Mark();
+        panel.Children.Add(row);
+        return panel;
     }
 
     // ------------------------------------------------------------ backup

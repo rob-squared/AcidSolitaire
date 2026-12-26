@@ -213,6 +213,7 @@ public sealed class BoardSurface : FrameworkElement
         dc.DrawRectangle(Brushes.Transparent, null, area);
         var board = _game.Board;
         var style = _game.Settings.CardStyle;
+        var back = _game.Settings.CardBack.ImageName();
 
         // Empty slots
         foreach (var i in Enumerable.Range(0, board.Foundations.Count)) DrawSlot(dc, "slot_green", layout.SlotRect(PileRef.Foundation(i)), 78.0 / 72);
@@ -239,7 +240,7 @@ public sealed class BoardSurface : FrameworkElement
                 shadow.Offset(3, 5);
                 dc.DrawRoundedRectangle(Draw.ShadowBrush, null, shadow, radius, radius);
             }
-            dc.DrawImage(Sprites.Get(face ? p.Card.ImageName(style) : "card_back"), rect);
+            dc.DrawImage(Sprites.Get(face ? p.Card.ImageName(style) : back), rect);
             if (_game.HintCardId == p.Card.Id)
             {
                 dc.DrawRoundedRectangle(null, HintPen(layout.CardW), rect, radius, radius);

@@ -102,6 +102,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import com.robsquared.acidsolitaire.model.CardBack
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
 
 private enum class Route(val title: String) {
     MAIN(""), STATS("Stats Details"), SELECT_GAME("Select Game"), UNFINISHED("Unfinished Games"),
@@ -673,8 +676,9 @@ private fun GeneralSettings(game: GameController) {
                     modifier = Modifier.size(54.dp, 75.dp), contentScale = ContentScale.FillBounds, filterQuality = FilterQuality.High,
                 )
             }
-            Image(sprite("card_back"), contentDescription = null, modifier = Modifier.size(54.dp, 75.dp), contentScale = ContentScale.FillBounds)
+            Image(sprite(s.cardBack.imageName), contentDescription = null, modifier = Modifier.size(54.dp, 75.dp), contentScale = ContentScale.FillBounds, filterQuality = FilterQuality.High)
         }
+        CardBackPicker(s.cardBack) { s.cardBack = it }
 
         SectionHeader("Moving Cards")
         SwitchRow("Tap to Move", s.tapToMove) { s.tapToMove = it }
@@ -752,6 +756,34 @@ private fun HowToPlay() {
                         Text(b.getString("li"), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
+            }
+        }
+    }
+}
+
+/** Card Back: the five backs as small cards with their names; the chosen one has a ring. */
+@Composable
+private fun CardBackPicker(selected: CardBack, onSelect: (CardBack) -> Unit) {
+    Text("Card Back", modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp))
+    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp)) {
+        for (back in CardBack.entries) {
+            val on = back == selected
+            Column(
+                Modifier
+                    .weight(1f)
+                    .clickable(role = Role.RadioButton) { onSelect(back) }
+                    .semantics { this.selected = on },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Image(
+                    sprite(back.imageName), contentDescription = null,
+                    modifier = Modifier
+                        .border(3.dp, if (on) MaterialTheme.colorScheme.primary else Color.Transparent, RoundedCornerShape(7.dp))
+                        .padding(3.dp)
+                        .size(44.dp, 61.dp),
+                    contentScale = ContentScale.FillBounds, filterQuality = FilterQuality.High,
+                )
+                Text(back.title, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 4.dp))
             }
         }
     }

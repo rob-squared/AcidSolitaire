@@ -218,6 +218,8 @@ struct MacSettingsPanel: View {
                 row { segmented(CardStyle.allCases.map { ($0, $0.title) }, $settings.cardStyle, width: nil) }
                 divider
                 row { cardSamples }
+                divider
+                row { CardBackPicker(selection: $settings.cardBack) }
             }
 
             sectionHeader("Moving Cards")
@@ -400,7 +402,7 @@ struct MacSettingsPanel: View {
             ForEach(Self.samples, id: \.rank) { card in
                 Image(card.imageName(style: settings.cardStyle)).resizable().interpolation(.high).frame(width: 54, height: 75)
             }
-            Image("card_back").resizable().frame(width: 54, height: 75)
+            Image(settings.cardBack.imageName).resizable().interpolation(.high).frame(width: 54, height: 75)
         }
         .frame(maxWidth: .infinity)
         .accessibilityHidden(true)

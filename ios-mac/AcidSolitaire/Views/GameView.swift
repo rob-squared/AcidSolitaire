@@ -184,7 +184,7 @@ struct GameView: View {
         let showFace = p.card.faceUp || peek
         let radius = layout.cardW * 0.09
 
-        Image(showFace ? p.card.imageName(style: settings.cardStyle) : "card_back")
+        Image(showFace ? p.card.imageName(style: settings.cardStyle) : settings.cardBack.imageName)
             .resizable()
             .interpolation(.high)
             .frame(width: p.frame.width, height: p.frame.height)

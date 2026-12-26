@@ -41,6 +41,18 @@ public sealed record Card(int Id, Suit Suit, int Rank, bool FaceUp)
     public string ImageName(CardStyle style) => $"{style.Prefix()}_{Suit.ImageName()}{Rank}";
 }
 
+/// <summary>The picture on the back of the cards (Settings › Cards). Blue is the original.</summary>
+public enum CardBack { Blue, Saturn, Starfield, Crab, Pickle }
+
+public static class CardBackInfo
+{
+    public static readonly CardBack[] All = { CardBack.Blue, CardBack.Saturn, CardBack.Starfield, CardBack.Crab, CardBack.Pickle };
+    public static string Raw(this CardBack b) => b.ToString().ToLowerInvariant();
+    public static string Title(this CardBack b) => b.ToString();
+    public static string ImageName(this CardBack b) => b == CardBack.Blue ? "card_back" : "cardback_" + b.Raw();
+    public static CardBack? FromRaw(string? raw) => All.Cast<CardBack?>().FirstOrDefault(b => b!.Value.Raw() == raw);
+}
+
 public enum CardStyle { Standard, Simple }
 
 public static class CardStyleInfo

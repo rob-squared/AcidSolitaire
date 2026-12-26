@@ -86,6 +86,7 @@ import com.robsquared.acidsolitaire.data.WallpaperManager
 import com.robsquared.acidsolitaire.data.WallpaperMode
 import com.robsquared.acidsolitaire.game.GameController
 import com.robsquared.acidsolitaire.game.MovesStatus
+import com.robsquared.acidsolitaire.model.CardBack
 import com.robsquared.acidsolitaire.model.CardStyle
 import com.robsquared.acidsolitaire.model.GameKind
 import com.robsquared.acidsolitaire.model.PileRef
@@ -204,6 +205,7 @@ fun GameScreen(game: GameController, onMenu: () -> Unit) {
                                 dragOffset = if (dragIndex >= 0) d?.offset else null,
                                 dragIndex = dragIndex,
                                 style = game.settings.cardStyle,
+                                back = game.settings.cardBack,
                                 hinted = p.card.id == game.hintCardId,
                                 peek = p.card.id in game.foundCardIds,
                                 cornerRadius = layout.cardW * 0.09f,
@@ -330,6 +332,7 @@ private fun BoardCard(
     dragOffset: Offset?,
     dragIndex: Int,
     style: CardStyle,
+    back: CardBack,
     hinted: Boolean,
     peek: Boolean,
     cornerRadius: Float,
@@ -358,7 +361,7 @@ private fun BoardCard(
             .then(if (dragging) Modifier.shadow(8.dp, shape) else Modifier)
     ) {
         Image(
-            sprite(if (face) p.card.imageName(style) else "card_back"),
+            sprite(if (face) p.card.imageName(style) else back.imageName),
             contentDescription = null,   // TalkBack reads whole piles instead (BoardAccessibility.kt)
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.FillBounds,

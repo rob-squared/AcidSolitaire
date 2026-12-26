@@ -33,6 +33,21 @@ data class Card(
     fun imageName(style: CardStyle): String = "${style.prefix}_${suit.imageName}$rank"
 }
 
+/** The picture on the back of the cards (Settings › Cards). Blue is the original. */
+enum class CardBack(val raw: String, val title: String) {
+    BLUE("blue", "Blue"),
+    SATURN("saturn", "Saturn"),
+    STARFIELD("starfield", "Starfield"),
+    CRAB("crab", "Crab"),
+    PICKLE("pickle", "Pickle");
+
+    val imageName: String get() = if (this == BLUE) "card_back" else "cardback_$raw"
+
+    companion object {
+        fun fromRaw(raw: String?): CardBack? = entries.firstOrNull { it.raw == raw }
+    }
+}
+
 enum class CardStyle(val raw: String, val prefix: String, val title: String) {
     STANDARD("default", "def", "Classic"),
     SIMPLE("simple", "smp", "Simple");
