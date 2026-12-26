@@ -1,0 +1,68 @@
+# Snap Store package. Built and uploaded by .github/workflows/snap.yml (see .github/BUILDS.md).
+# To build it yourself on Ubuntu: sudo snap install snapcraft --classic, then run "snapcraft" in linux/
+name: acidsolitaire
+title: AcidSolitaire Collection
+summary: Solitaire, Freecell and Spider with the original art and sounds
+description: |
+  Three classic card games in one: Klondike Solitaire (draw one or three), Freecell and
+  Spider (one, two or four suits), with the original AcidSolitaire art and sounds.
+
+  - Sparkle Hint shows a useful move, and tells you when none are left
+  - Tap a card to send it where it belongs, or drag it yourself
+  - Undo and redo, and games that pick up where you left off
+  - Starfield win screen with your statistics
+  - Use your own pictures, or a whole folder of them, as the background
+  - Back up to a file and restore it on Windows, Mac, iPhone, Android or the web version
+
+  No ads, no accounts and no tracking. It plays entirely offline.
+adopt-info: acidsolitaire
+icon: icons/acidsolitaire.png
+contact: mailto:rob@rob-squared.com
+website: https://github.com/rob-squared/AcidSolitaire
+issues: https://github.com/rob-squared/AcidSolitaire/issues
+
+base: core24
+grade: stable
+confinement: strict
+compression: lzo
+
+platforms:
+  amd64:
+  arm64:
+
+apps:
+  acidsolitaire:
+    command: usr/lib/acidsolitaire/acidsolitaire
+    desktop: usr/share/applications/acidsolitaire.desktop
+    extensions: [gnome]
+    environment:
+      PYTHONPATH: $SNAP/usr/lib/python3/dist-packages
+    plugs:
+      - audio-playback
+      - home
+      - removable-media
+
+parts:
+  acidsolitaire:
+    plugin: dump
+    source: .
+    override-pull: |
+      craftctl default
+      # The version comes from build-deb.sh, so it only has to be changed there.
+      craftctl set version="$(sed -n 's/^VERSION=//p' build-deb.sh)"
+    organize:
+      app: usr/lib/acidsolitaire/app
+      icons: usr/lib/acidsolitaire/icons
+      acidsolitaire: usr/lib/acidsolitaire/acidsolitaire
+      acidsolitaire.desktop: usr/share/applications/acidsolitaire.desktop
+    override-build: |
+      craftctl default
+      sed -i 's|^Icon=.*|Icon=${SNAP}/usr/lib/acidsolitaire/icons/acidsolitaire.png|' \
+        "$CRAFT_PART_INSTALL/usr/share/applications/acidsolitaire.desktop"
+    stage-packages:
+      - python3-gi
+    stage:
+      - usr/lib/acidsolitaire
+      - usr/share/applications
+      - usr/lib/python3/dist-packages/gi
+      - usr/lib/python3/dist-packages/pygtkcompat

@@ -1,0 +1,104 @@
+# Builds the Linux snap for 64-bit AMD and ARM, checks that it runs, and uploads it to the Snap Store.
+#   - Push a tag such as v1.2 -> builds, checks and uploads to the "candidate" channel
+#   - Actions tab > Snap Store > Run workflow -> builds and checks; tick the box to upload as well
+# Nothing reaches players until you move it from candidate to stable (see .github/BUILDS.md).
+name: Snap probe (temporary)
+
+on:
+  push:
+    branches: ['snap-probe']
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: Upload to the Snap Store (candidate channel)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: snap-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  snap:
+    name: Snap (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-24.04 }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the snap
+        id: build
+        uses: snapcore/action-build@v1
+        with:
+          path: linux
+      - name: Install it and check that it runs
+        env:
+          SNAP_FILE: ${{ steps.build.outputs.snap }}
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xdotool dbus-user-session > /dev/null
+          sudo snap install --dangerous "$SNAP_FILE"
+          sudo snap connect acidsolitaire:gnome-46-2404 gnome-46-2404 || true
+          sudo snap connect acidsolitaire:gpu-2404 mesa-2404 || true
+          snap connections acidsolitaire
+          cat > "$RUNNER_TEMP/check.sh" <<'CHECK'
+          snap run acidsolitaire &
+          app=$!
+          for _ in $(seq 60); do
+            sleep 2
+            xdotool search --onlyvisible --name 'AcidSolitaire Collection' > /dev/null 2>&1 && break
+          done
+          sleep 10
+          kill -0 "$app" || { echo '::error::The app closed by itself'; exit 1; }
+          xdotool search --onlyvisible --name 'AcidSolitaire Collection' || { echo '::error::No window appeared'; exit 1; }
+          pgrep -f WebKitWebProcess > /dev/null || { echo '::error::The game view is not running'; exit 1; }
+          # Opening it again should hand over to the first copy and exit.
+          timeout 60 snap run acidsolitaire || { echo '::error::A second copy stayed open'; exit 1; }
+          kill -0 "$app" || { echo '::error::Opening it twice closed the app'; exit 1; }
+          CHECK
+          # Snaps need the real desktop session bus, which a build machine only starts when asked.
+          sudo loginctl enable-linger "$USER"
+          export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+          export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
+          for _ in $(seq 20); do [ -S "$XDG_RUNTIME_DIR/bus" ] && break; sleep 1; done
+          xvfb-run -a -s '-screen 0 1280x1024x24' bash "$RUNNER_TEMP/check.sh"
+      - name: Probe
+        if: always()
+        env:
+          SNAP_FILE: ${{ steps.build.outputs.snap }}
+        run: |
+          sudo apt-get install -y -qq openbox imagemagick xdg-desktop-portal xdg-desktop-portal-gtk pulseaudio fuse3 > /dev/null
+          export XDG_RUNTIME_DIR="/run/user/$(id -u)" XDG_CURRENT_DESKTOP=XFCE
+          export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
+          systemctl --user daemon-reload || true
+          pulseaudio --start --exit-idle-time=-1 || true; sleep 2; pactl load-module module-null-sink; pactl info | tail -4
+          mkdir -p ~/Documents ~/pics/sub ~/shots; cp linux/probe.py ~/probe.py
+          convert -size 80x60 xc:red ~/pics/a.png; convert -size 90x60 xc:blue ~/pics/sub/b.jpg; echo old > ~/Documents/probe-backup.xml
+          export OUT=$HOME/shots PICS=$HOME/pics
+          export RUN="snap run --shell acidsolitaire $HOME/probe-in.sh"
+          printf 'env | grep -E "^(SNAP|GTK|XDG|GI_|PYTHONPATH|GST)" | sort | head -60\npython3 %s "$1"\n' "$HOME/probe.py" > ~/probe-in.sh
+          cat > ~/all.sh <<'X'
+          systemctl --user import-environment DISPLAY XAUTHORITY XDG_CURRENT_DESKTOP; dbus-update-activation-environment DISPLAY XAUTHORITY XDG_CURRENT_DESKTOP
+          bash linux/probe.sh
+          sudo snap install --dangerous "$SNAP_FILE"
+          sudo snap connect acidsolitaire:gnome-46-2404 gnome-46-2404
+          snap list acidsolitaire
+          timeout 60 bash -c "$RUN 2"
+          X
+          xvfb-run -a -s '-screen 0 1280x1024x24' bash ~/all.sh 2>&1 || true
+          ls -la ~/Documents ~/snap/acidsolitaire/common ~/snap/acidsolitaire/common/data; head -c 200 ~/Documents/probe-backup.xml
+          echo DENIALS; sudo journalctl -k --no-pager | grep -i 'apparmor="DENIED"' | grep acidsol | sed 's/.*apparmor/apparmor/; s/pid=[0-9]*//' | sort | uniq -c | sort -rn | head -40
+          mkdir -p shots; cp ~/shots/* shots/; cp "$SNAP_FILE" shots/
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: probe-${{ matrix.arch }}
+          path: shots
