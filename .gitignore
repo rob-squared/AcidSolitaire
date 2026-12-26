@@ -38,6 +38,7 @@ windows/publish/
 
 # ---- Linux
 linux/*.deb
+linux/*.snap
 __pycache__/
 # ---- Windows Store packages and test-signing certificates (built by windows/Packaging/build-msix.ps1)
 *.msix

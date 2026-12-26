@@ -34,6 +34,13 @@ for your password only if WebKitGTK isn't installed yet. `./uninstall.sh` remove
 
 You can also run it straight from this folder: `./acidsolitaire`
 
+## Snap Store
+
+`snap/snapcraft.yaml` packages the same app for the Snap Store. It runs in a sandbox, so its saved games and
+settings are kept apart from the .deb's, in `~/snap/acidsolitaire/common`. To move them over, use
+**Settings → Backup & Restore**. To let it open a folder on a USB drive directly:
+`sudo snap connect acidsolitaire:removable-media`
+
 ## Requirements
 
 Ubuntu/Xubuntu 22.04 or newer. Packages (already present on a normal desktop install):

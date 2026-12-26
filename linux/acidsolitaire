@@ -6,8 +6,10 @@ sounds, win screen and settings all match the other platforms. Saved games,
 stats and settings live in ~/.local/share/acidsolitaire; the window remembers
 its size and position in ~/.config/acidsolitaire/window.json.
 """
+import fcntl
 import json
 import os
+import signal
 import sys
 
 import gi
@@ -25,9 +27,17 @@ NAME = "AcidSolitaire Collection"
 HERE = os.path.dirname(os.path.realpath(__file__))
 APP_DIR = os.path.join(HERE, "app")
 ICON = os.path.join(HERE, "icons", "acidsolitaire.png")
-DATA_DIR = os.path.join(GLib.get_user_data_dir(), "acidsolitaire")
-CACHE_DIR = os.path.join(GLib.get_user_cache_dir(), "acidsolitaire")
-CONFIG_DIR = os.path.join(GLib.get_user_config_dir(), "acidsolitaire")
+# The Snap Store build runs in a sandbox. Its files go in SNAP_USER_COMMON (~/snap/acidsolitaire/common),
+# the folder that stays put when the snap updates.
+SNAP_DIR = os.environ.get("SNAP_USER_COMMON") if os.environ.get("SNAP_NAME") == "acidsolitaire" else None
+if SNAP_DIR:
+    DATA_DIR = os.path.join(SNAP_DIR, "data")
+    CACHE_DIR = os.path.join(SNAP_DIR, "cache")
+    CONFIG_DIR = os.path.join(SNAP_DIR, "config")
+else:
+    DATA_DIR = os.path.join(GLib.get_user_data_dir(), "acidsolitaire")
+    CACHE_DIR = os.path.join(GLib.get_user_cache_dir(), "acidsolitaire")
+    CONFIG_DIR = os.path.join(GLib.get_user_config_dir(), "acidsolitaire")
 WINDOW_FILE = os.path.join(CONFIG_DIR, "window.json")
 IMAGE_TYPES = (".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".heic", ".heif", ".avif")
 
@@ -201,8 +211,14 @@ class GameWindow(Gtk.ApplicationWindow):
             dialog.set_do_overwrite_confirmation(True)
             dialog.set_current_name(suggested or "AcidSolitaire Backup.xml")
             docs = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS) or GLib.get_home_dir()
+            if SNAP_DIR:      # there, "home" is the snap's own folder; start in the real one
+                home = os.environ.get("SNAP_REAL_HOME") or docs
+                docs = os.path.join(home, "Documents")
+                if not os.path.isdir(docs):
+                    docs = home
             dialog.set_current_folder(docs)
             if dialog.run() == Gtk.ResponseType.ACCEPT:
+                dl.set_allow_overwrite(True)      # the dialog has already asked about replacing a file
                 dl.set_destination(GLib.filename_to_uri(dialog.get_filename(), None))
             else:
                 dl.cancel()
@@ -228,8 +244,17 @@ class GameWindow(Gtk.ApplicationWindow):
 
 class App(Gtk.Application):
     def __init__(self):
-        super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.FLAGS_NONE)
+        # A snap may not claim a D-Bus name, so there claim_single_instance() does that job instead.
+        flags = Gio.ApplicationFlags.NON_UNIQUE if SNAP_DIR else Gio.ApplicationFlags.FLAGS_NONE
+        super().__init__(application_id=APP_ID, flags=flags)
         self.window = None
+        if SNAP_DIR:
+            # Not SIGUSR1: WebKit uses that one itself.
+            GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGUSR2, self._raise)
+
+    def _raise(self):
+        self.activate()
+        return GLib.SOURCE_CONTINUE
 
     def do_activate(self):
         # Opening it a second time just brings the existing window forward.
@@ -238,10 +263,33 @@ class App(Gtk.Application):
         self.window.present()
 
 
+def claim_single_instance():
+    """Snap only. Returns the open lock file, or None after bringing the running copy forward."""
+    lock = open(os.path.join(DATA_DIR, "running.lock"), "a+", encoding="ascii")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        lock.seek(0)
+        try:
+            os.kill(int(lock.read()), signal.SIGUSR2)
+        except (OSError, ValueError):
+            pass
+        return None
+    lock.truncate(0)
+    lock.write(str(os.getpid()))
+    lock.flush()
+    return lock
+
+
 def main():
     GLib.set_prgname("acidsolitaire")
     GLib.set_application_name(NAME)
     os.makedirs(DATA_DIR, exist_ok=True)
+    if SNAP_DIR:
+        signal.signal(signal.SIGUSR2, signal.SIG_IGN)     # until the window is ready to answer it
+        lock = claim_single_instance()
+        if lock is None:
+            return 0
     return App().run([sys.argv[0]])
 
 
