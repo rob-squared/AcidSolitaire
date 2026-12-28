@@ -66,9 +66,11 @@ It needs Pillow and ffmpeg.
 | `src/game.c` | The controller: clicks, drags, auto-moves, undo/redo, hints, stats, win and no-moves screens. Follows `web/js/game.js`. |
 | `src/gfx.c` | Drawing. Everything is drawn in 256 colours into offscreen buffers, using its own masked blitter, then copied to the window in one CopyBits. That keeps it fast and flicker-free on 68k Macs. |
 | `src/main.c`, `src/help.c` | Menus, the event loop, dialogs, Apple events and the How to Play window. |
+| `src/machdr.h` | The Mac headers and the few helpers that differ between this classic build and the Carbon build in `../macosx-ppc` (Mac OS X 10.4/10.5), which compiles the same files. |
 | `src/sound.c`, `src/prefs.c` | Sound Manager playback (3 channels) and the prefs file. |
 | `src/backup.c` | XML backup and restore (see `web/js/backup.js`), with its own small XML reader, JSON reader/writer and base64. |
 | `AcidSolitaire.r` | Menus, dialogs, alerts, version, Finder bundle and memory size. |
+| `tools/make_osx_rsrc.sh` | Rebuilds `../macosx-ppc/Resources/AcidSolitaire.rsrc` from the same resources. |
 | `tools/make_assets.py` | Converts the shared art to the Mac's standard 256-colour palette, converts the sounds to `'snd '` resources, and writes `Assets.r.in`. |
 
 ## Testing

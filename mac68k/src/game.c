@@ -2,12 +2,6 @@
    Follows web/js/game.js (the shared behaviour of every version). */
 #include <stdio.h>
 #include <string.h>
-#include <Memory.h>
-#include <Fonts.h>
-#include <Resources.h>
-#include <TextEdit.h>
-#include <ToolUtils.h>
-#include <OSUtils.h>
 #include "app.h"
 
 WindowPtr gWin;
@@ -187,7 +181,7 @@ static short FoundationCards(const Board *b)
 /* ---------------------------------------------------------------- drawing */
 static CGrafPtr sOldPort;
 static GDHandle sOldDev;
-static void QDBegin(void) { GetGWorld(&sOldPort, &sOldDev); SetGWorld(ComposeWorld(), NULL); }
+static void QDBegin(void) { GetGWorld(&sOldPort, &sOldDev); SetGWorld((CGrafPtr)ComposeWorld(), NULL); }
 static void QDEnd(void) { SetGWorld(sOldPort, sOldDev); }
 
 static void SetRGB(unsigned short r, unsigned short g, unsigned short b)
@@ -379,7 +373,13 @@ static void ComposeWinScreen(void)
     {
         Str255 fact;
         Handle h = GetResource('STR#', 128);
-        short count = h ? **(short **)h : 0;
+        short count = 0;
+        if (h) {   /* big-endian on disk; an Intel Mac may have flipped it to little-endian */
+            const unsigned char *c = (const unsigned char *)*h;
+            count = (short)((c[0] << 8) | c[1]);
+            if (count <= 0 || count > 2000) count = (short)((c[1] << 8) | c[0]);
+            if (count <= 0 || count > 2000) count = 0;
+        }
         if (count > 0) {
             if (sFact < 0) { sSeed = sSeed * 1103515245UL + 12345UL; sFact = (short)(1 + (sSeed >> 8) % count); }
             GetIndString(fact, 128, sFact);

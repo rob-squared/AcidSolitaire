@@ -1,8 +1,5 @@
 /* Sound effects: the same recordings as the other versions, as 'snd ' resources (22 kHz, 8-bit),
    played asynchronously on three rotating Sound Manager channels so they can overlap. */
-#include <Sound.h>
-#include <Resources.h>
-#include <Memory.h>
 #include "app.h"
 
 #define NCHAN 3
@@ -32,11 +29,11 @@ void PlaySnd(short id)
     if (!gSet.sound || i < 0 || i >= NSND || !sSnd[i]) return;
     ch = sChan[sNext];
     sNext = (short)((sNext + 1) % NCHAN);
-    if (!ch) { SndPlay(NULL, sSnd[i], false); return; }
+    if (!ch) { SndPlay(NULL, AcidSndHandle(sSnd[i]), false); return; }
     cmd.param1 = 0; cmd.param2 = 0;
     cmd.cmd = quietCmd; SndDoImmediate(ch, &cmd);
     cmd.cmd = flushCmd; SndDoImmediate(ch, &cmd);
-    SndPlay(ch, sSnd[i], true);
+    SndPlay(ch, AcidSndHandle(sSnd[i]), true);
 }
 
 void SoundQuit(void)

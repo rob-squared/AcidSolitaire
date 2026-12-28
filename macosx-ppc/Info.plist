@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>English</string>
+	<key>CFBundleExecutable</key>
+	<string>AcidSolitaire</string>
+	<key>CFBundleIconFile</key>
+	<string>AcidSolitaire</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.robsquared.acidsolitaire</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>AcidSolitaire</string>
+	<key>CFBundleDisplayName</key>
+	<string>AcidSolitaire</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleSignature</key>
+	<string>ACDS</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.2</string>
+	<key>CFBundleVersion</key>
+	<string>1.2</string>
+	<key>CFBundleGetInfoString</key>
+	<string>AcidSolitaire 1.2, © 2009–2026 robsquared</string>
+	<key>NSHumanReadableCopyright</key>
+	<string>© 2009–2026 robsquared</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>10.4.0</string>
+	<key>LSRequiresCarbon</key>
+	<true/>
+</dict>
+</plist>

@@ -1,9 +1,7 @@
 /* Settings, statistics and the game in progress for each game, kept in
    "AcidSolitaire Prefs" in the System Folder's Preferences folder. Same stats as the other versions. */
 #include <string.h>
-#include <Files.h>
 
-#include <OSUtils.h>
 #include "app.h"
 
 #ifndef kOnSystemDisk
@@ -60,7 +58,12 @@ static int PrefsSpec(FSSpec *spec)
     short vRef;
     long dirID;
     OSErr err;
+#if defined(__MACH__)
+    /* Mac OS X: the user's own ~/Library/Preferences */
+    if (FindFolder(kUserDomain, kPreferencesFolderType, kCreateFolder, &vRef, &dirID) != noErr) return 0;
+#else
     if (FindFolder(kOnSystemDisk, kPreferencesFolderType, kCreateFolder, &vRef, &dirID) != noErr) return 0;
+#endif
     err = FSMakeFSSpec(vRef, dirID, (ConstStr255Param)"\pAcidSolitaire Prefs", spec);
     return err == noErr || err == fnfErr;
 }

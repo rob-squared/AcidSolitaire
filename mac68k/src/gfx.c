@@ -7,8 +7,6 @@
      board   - background + every card that isn't moving
      compose - board + whatever is on top (moving cards, hint outlines, status bar, overlays) */
 #include <string.h>
-#include <Memory.h>
-#include <Resources.h>
 #include "app.h"
 
 typedef struct { GWorldPtr gw; unsigned char *base; long rb; } Surf;
@@ -61,7 +59,7 @@ static int MakeSurf(Surf *s, short h)
     pm = GetGWorldPixMap(s->gw);
     LockPixels(pm);
     s->base = (unsigned char *)GetPixBaseAddr(pm);
-    s->rb = (**pm).rowBytes & 0x3FFF;
+    s->rb = AcidRowBytes(pm);
     return 1;
 }
 
@@ -362,10 +360,15 @@ void Present(const Rect *r)
     if (c.bottom > WIN_H) c.bottom = WIN_H;
     if (c.left >= c.right || c.top >= c.bottom) return;
     GetPort(&old);
-    SetPort(gWin);
+    AcidSetPortWindow(gWin);
     ForeColor(blackColor);
     BackColor(whiteColor);
+#if ACID_CARBON
+    CopyBits(GetPortBitMapForCopyBits((CGrafPtr)sComp.gw), GetPortBitMapForCopyBits(GetWindowPort(gWin)), &c, &c, srcCopy, NULL);
+    QDFlushPortBuffer(GetWindowPort(gWin), NULL);   /* Mac OS X windows are buffered */
+#else
     CopyBits((BitMap *)*GetGWorldPixMap(sComp.gw), &gWin->portBits, &c, &c, srcCopy, NULL);
+#endif
     SetPort(old);
 }
 

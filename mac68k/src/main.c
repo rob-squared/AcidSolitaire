@@ -1,20 +1,6 @@
 /* AcidSolitaire for 68k Macintosh: start-up, menus, the event loop and dialogs.
    Needs System 7 or later with Color QuickDraw (any 68020/030/040 colour Mac); made for Mac OS 8.1. */
 #include <string.h>
-#include <Quickdraw.h>
-#include <Fonts.h>
-#include <Windows.h>
-#include <Menus.h>
-#include <TextEdit.h>
-#include <Dialogs.h>
-#include <Events.h>
-#include <Devices.h>
-#include <ToolUtils.h>
-#include <Gestalt.h>
-#include <AppleEvents.h>
-#include <Memory.h>
-#include <Resources.h>
-#include <Sound.h>
 #include "app.h"
 
 #ifndef suspendResumeMessage
@@ -37,6 +23,7 @@ static int gInBackground;
 
 static void InitToolbox(void)
 {
+#if !ACID_CARBON
     /* A roomier stack than the classic default, before the heap grows to fill the partition. */
     SetApplLimit((Ptr)((long)LMGetApplLimit() - 32L * 1024));
     InitGraf(&qd.thePort);
@@ -45,9 +32,10 @@ static void InitToolbox(void)
     InitMenus();
     TEInit();
     InitDialogs(NULL);
-    InitCursor();
     MaxApplZone();
     MoreMasters(); MoreMasters(); MoreMasters();
+#endif
+    InitCursor();
     FlushEvents(everyEvent, 0);
 }
 
@@ -76,10 +64,10 @@ static void InstallAppleEvents(void)
 {
     long resp;
     if (Gestalt(gestaltAppleEventsAttr, &resp) != noErr) return;
-    AEInstallEventHandler(kCoreEventClass, kAEOpenApplication, (AEEventHandlerUPP)AENothing, 0, false);
-    AEInstallEventHandler(kCoreEventClass, kAEOpenDocuments, (AEEventHandlerUPP)AENothing, 0, false);
-    AEInstallEventHandler(kCoreEventClass, kAEPrintDocuments, (AEEventHandlerUPP)AENothing, 0, false);
-    AEInstallEventHandler(kCoreEventClass, kAEQuitApplication, (AEEventHandlerUPP)AEQuit, 0, false);
+    AEInstallEventHandler(kCoreEventClass, kAEOpenApplication, AcidAEUPP(AENothing), 0, false);
+    AEInstallEventHandler(kCoreEventClass, kAEOpenDocuments, AcidAEUPP(AENothing), 0, false);
+    AEInstallEventHandler(kCoreEventClass, kAEPrintDocuments, AcidAEUPP(AENothing), 0, false);
+    AEInstallEventHandler(kCoreEventClass, kAEQuitApplication, AcidAEUPP(AEQuit), 0, false);
 }
 
 /* ---------------------------------------------------------------- menus */
@@ -87,7 +75,21 @@ static void SetupMenus(void)
 {
     Handle mbar = GetNewMBar(128);
     SetMenuBar(mbar);
+#if ACID_CARBON
+    {
+        long resp = 0;
+        MenuHandle file = GetMenuHandle(M_FILE);
+        /* On Mac OS X, Quit lives in the application menu (it sends the quit Apple event). */
+        if (Gestalt(gestaltMenuMgrAttr, &resp) == noErr && (resp & gestaltMenuMgrAquaLayoutMask)) {
+            DeleteMenuItem(file, I_QUIT);
+            DeleteMenuItem(file, I_F_SEP3);
+        }
+        /* Command-H is Hide there, so Hint becomes Shift-Command-H. */
+        SetMenuItemModifiers(GetMenuHandle(M_GAME), I_HINT, kMenuShiftModifier);
+    }
+#else
     AppendResMenu(GetMenuHandle(M_APPLE), 'DRVR');
+#endif
     InsertMenu(GetMenu(M_BACK), -1);
     InsertMenu(GetMenu(M_BG), -1);
     DrawMenuBar();
@@ -95,7 +97,7 @@ static void SetupMenus(void)
 
 static void Enable(MenuHandle m, short item, int on)
 {
-    if (on) EnableItem(m, item); else DisableItem(m, item);
+    if (on) AcidEnableItem(m, item); else AcidDisableItem(m, item);
 }
 
 void UpdateMenus(void)
@@ -103,28 +105,28 @@ void UpdateMenus(void)
     MenuHandle file = GetMenuHandle(M_FILE), edit = GetMenuHandle(M_EDIT), game = GetMenuHandle(M_GAME);
     MenuHandle opt = GetMenuHandle(M_OPTIONS), back = GetMenuHandle(M_BACK), bg = GetMenuHandle(M_BG);
     WindowPtr front = FrontWindow();
-    int da = front && ((WindowPeek)front)->windowKind < 0;
+    int da = !ACID_CARBON && front && AcidWindowKind(front) < 0;   /* a desk accessory */
     short i;
     (void)file;
     Enable(edit, I_UNDO, da || GameCanUndo());
     Enable(edit, I_REDO, !da && GameCanRedo());
     for (i = I_CUT; i <= I_CLEAR; i++) Enable(edit, i, da);
-    CheckItem(game, I_SOL, gBoard.kind == KIND_SOLITAIRE);
-    CheckItem(game, I_FREE, gBoard.kind == KIND_FREECELL);
-    CheckItem(game, I_SPIDER, gBoard.kind == KIND_SPIDER);
+    AcidCheckItem(game, I_SOL, gBoard.kind == KIND_SOLITAIRE);
+    AcidCheckItem(game, I_FREE, gBoard.kind == KIND_FREECELL);
+    AcidCheckItem(game, I_SPIDER, gBoard.kind == KIND_SPIDER);
     Enable(game, I_HINT, !gBoard.finished);
-    CheckItem(opt, I_DRAW1, gSet.drawCount == 1);
-    CheckItem(opt, I_DRAW3, gSet.drawCount == 3);
-    CheckItem(opt, I_SUIT1, gSet.spiderSuits == 1);
-    CheckItem(opt, I_SUIT2, gSet.spiderSuits == 2);
-    CheckItem(opt, I_SUIT4, gSet.spiderSuits == 4);
-    CheckItem(opt, I_AUTO, gSet.autoMove);
-    CheckItem(opt, I_CLICK, gSet.tapToMove);
-    CheckItem(opt, I_ANIM, gSet.animate);
-    CheckItem(opt, I_SOUND, gSet.sound);
-    CheckItem(opt, I_RANDOMBG, gSet.randomBg);
-    CheckItem(opt, I_SIMPLE, gSet.simpleCards);
-    for (i = 0; i < 5; i++) { CheckItem(back, i + 1, gSet.cardBack == i); CheckItem(bg, i + 1, gSet.background == i); }
+    AcidCheckItem(opt, I_DRAW1, gSet.drawCount == 1);
+    AcidCheckItem(opt, I_DRAW3, gSet.drawCount == 3);
+    AcidCheckItem(opt, I_SUIT1, gSet.spiderSuits == 1);
+    AcidCheckItem(opt, I_SUIT2, gSet.spiderSuits == 2);
+    AcidCheckItem(opt, I_SUIT4, gSet.spiderSuits == 4);
+    AcidCheckItem(opt, I_AUTO, gSet.autoMove);
+    AcidCheckItem(opt, I_CLICK, gSet.tapToMove);
+    AcidCheckItem(opt, I_ANIM, gSet.animate);
+    AcidCheckItem(opt, I_SOUND, gSet.sound);
+    AcidCheckItem(opt, I_RANDOMBG, gSet.randomBg);
+    AcidCheckItem(opt, I_SIMPLE, gSet.simpleCards);
+    for (i = 0; i < 5; i++) { AcidCheckItem(back, i + 1, gSet.cardBack == i); AcidCheckItem(bg, i + 1, gSet.background == i); }
 }
 
 static void DoMenu(long choice)
@@ -134,11 +136,13 @@ static void DoMenu(long choice)
     switch (menu) {
     case M_APPLE:
         if (item == I_ABOUT) ShowAbout();
+#if !ACID_CARBON
         else {
             Str255 name;
             GetMenuItemText(GetMenuHandle(M_APPLE), item, name);
             OpenDeskAcc(name);
         }
+#endif
         break;
     case M_FILE:
         switch (item) {
@@ -153,9 +157,11 @@ static void DoMenu(long choice)
         }
         break;
     case M_EDIT: {
+#if !ACID_CARBON
         static const short sysEdit[] = { 0, 0, 0, 0, 2, 3, 4, 5 };
         if (item >= I_UNDO && item <= I_CLEAR && (item == I_UNDO || item >= I_CUT) && SystemEdit(sysEdit[item == I_UNDO ? 0 : item] ))
             break;
+#endif
         if (item == I_UNDO) CmdUndo();
         else if (item == I_REDO) CmdRedo();
         break;
@@ -198,9 +204,9 @@ void GameRefreshWindow(void)
     GrafPtr old;
     if (!gWin) return;
     GetPort(&old);
-    SetPort(gWin);
+    AcidSetPortWindow(gWin);
     PresentAll();
-    ValidRect(&gWin->portRect);
+    AcidValidWindow(gWin);
     SetPort(old);
 }
 
@@ -225,7 +231,7 @@ int AskText(short dialogID, Str255 text)
     GetDialogItem(d, 4, &type, &h, &r);
     SetDialogItemText(h, text);
     SelectDialogItemText(d, 4, 0, 32767);
-    ShowWindow(d);
+    ShowWindow(AcidDialogWindow(d));
     do ModalDialog(NULL, &item); while (item != 1 && item != 2);
     GetDialogItemText(h, text);
     DisposeDialog(d);
@@ -239,7 +245,7 @@ void ShowAbout(void)
     short item = 0;
     if (!d) return;
     SetDialogDefaultItem(d, 1);
-    ShowWindow(d);
+    ShowWindow(AcidDialogWindow(d));
     do ModalDialog(NULL, &item); while (item != 1);
     DisposeDialog(d);
     GameRefreshWindow();
@@ -255,12 +261,17 @@ static void DoMouseDown(EventRecord *ev)
         UpdateMenus();
         DoMenu(MenuSelect(ev->where));
         break;
+#if !ACID_CARBON
     case inSysWindow:
         SystemClick(ev, w);
         break;
-    case inDrag:
-        DragWindow(w, ev->where, &qd.screenBits.bounds);
+#endif
+    case inDrag: {
+        Rect screen;
+        AcidScreenBounds(&screen);
+        DragWindow(w, ev->where, &screen);
         break;
+    }
     case inGoAway:
         if (TrackGoAway(w, ev->where)) {
             if (w == gWin) gQuit = 1;
@@ -271,7 +282,7 @@ static void DoMouseDown(EventRecord *ev)
         if (w != FrontWindow()) { SelectWindow(w); break; }
         {
             Point p = ev->where;
-            SetPort(w);
+            AcidSetPortWindow(w);
             GlobalToLocal(&p);
             if (w == gWin) GameMouseDown(p, ev);
             else if (HelpIsWindow(w)) HelpClick(p, ev);
@@ -290,7 +301,11 @@ static void DoEvent(EventRecord *ev)
     case autoKey: {
         char c = (char)(ev->message & charCodeMask);
         if (ev->modifiers & cmdKey) {
+#if ACID_CARBON
+            if (ev->what == keyDown) { UpdateMenus(); DoMenu(MenuEvent(ev)); }   /* honours Shift-Command keys */
+#else
             if (ev->what == keyDown) { UpdateMenus(); DoMenu(MenuKey(c)); }
+#endif
         } else if (HelpIsWindow(FrontWindow())) HelpKey(c);
         else if (FrontWindow() == gWin) GameKey(c);
         break;
@@ -323,14 +338,16 @@ int main(void)
     long qdv = 0;
     Rect r;
     short sw, sh, top, mbar;
+    Rect screen;
     InitToolbox();
     if (Gestalt(gestaltQuickdrawVersion, &qdv) != noErr || qdv < gestalt32BitQD) Fatal(134);
     InstallAppleEvents();
     SetupMenus();
     LoadPrefs();
 
-    sw = qd.screenBits.bounds.right - qd.screenBits.bounds.left;
-    sh = qd.screenBits.bounds.bottom - qd.screenBits.bounds.top;
+    AcidScreenBounds(&screen);
+    sw = screen.right - screen.left;
+    sh = screen.bottom - screen.top;
     mbar = GetMBarHeight();
     top = (sh - WIN_H) / 2 + 10;
     if (top < mbar + 20) top = mbar + 20;
@@ -340,7 +357,7 @@ int main(void)
     SoundInit();
     GameInit();
     ShowWindow(gWin);
-    SetPort(gWin);
+    AcidSetPortWindow(gWin);
 
     while (!gQuit) {
         EventRecord ev;

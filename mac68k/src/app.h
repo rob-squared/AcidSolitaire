@@ -2,10 +2,8 @@
 #ifndef ACID_APP_H
 #define ACID_APP_H
 
-#include <Quickdraw.h>
 
-#include <Windows.h>
-#include <Events.h>
+#include "machdr.h"
 #include "engine.h"
 
 

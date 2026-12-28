@@ -3,12 +3,6 @@
    A small purpose-built XML reader and JSON reader/writer; no libraries needed. */
 #include <stdio.h>
 #include <string.h>
-#include <Memory.h>
-#include <Files.h>
-#include <StandardFile.h>
-#include <Dialogs.h>
-#include <OSUtils.h>
-#include <ToolUtils.h>
 #include "app.h"
 
 static const char *kKindKey[KIND_COUNT] = { "solitaire", "freecell", "spider" };
@@ -445,9 +439,90 @@ static void Message(const char *text)
     NoteAlert(135, NULL);
 }
 
+/* ---------------------------------------------------------------- choosing files
+   Standard File on classic Mac OS; Navigation Services under Carbon (Mac OS X). */
+static int AskSaveFile(ConstStr255Param defaultName, FSSpec *spec, int *replacing, ScriptCode *script)
+{
+#if ACID_CARBON
+    NavDialogCreationOptions opt;
+    NavDialogRef dlg = NULL;
+    NavReplyRecord reply;
+    int ok = 0;
+    if (NavGetDefaultDialogCreationOptions(&opt) != noErr) return 0;
+    opt.saveFileName = CFStringCreateWithPascalString(NULL, defaultName, kCFStringEncodingMacRoman);
+    opt.message = CFSTR("Save a backup of your settings, stats and games:");
+    opt.modality = kWindowModalityAppModal;
+    if (NavCreatePutFileDialog(&opt, 'TEXT', 'ttxt', NULL, NULL, &dlg) == noErr && NavDialogRun(dlg) == noErr &&
+        NavDialogGetUserAction(dlg) == kNavUserActionSaveAs && NavDialogGetReply(dlg, &reply) == noErr) {
+        FSRef parent;
+        AEKeyword kw;
+        DescType type;
+        Size size;
+        FSCatalogInfo info;
+        Str255 name;
+        if (reply.validRecord &&
+            AEGetNthPtr(&reply.selection, 1, typeFSRef, &kw, &type, &parent, sizeof parent, &size) == noErr &&
+            FSGetCatalogInfo(&parent, kFSCatInfoNodeID | kFSCatInfoVolume, &info, NULL, NULL, NULL) == noErr &&
+            CFStringGetPascalString(reply.saveFileName, name, sizeof name, kCFStringEncodingMacRoman)) {
+            OSErr err = FSMakeFSSpec(info.volume, (long)info.nodeID, name, spec);
+            ok = err == noErr || err == fnfErr;
+            *replacing = reply.replacing;
+            *script = smSystemScript;
+        }
+        NavDisposeReply(&reply);
+    }
+    if (dlg) NavDialogDispose(dlg);
+    if (opt.saveFileName) CFRelease(opt.saveFileName);
+    return ok;
+#else
+    StandardFileReply reply;
+    StandardPutFile("\pSave backup as:", defaultName, &reply);
+    if (!reply.sfGood) return 0;
+    *spec = reply.sfFile;
+    *replacing = reply.sfReplacing;
+    *script = reply.sfScript;
+    return 1;
+#endif
+}
+
+static int AskOpenFile(FSSpec *spec)
+{
+#if ACID_CARBON
+    NavDialogCreationOptions opt;
+    NavDialogRef dlg = NULL;
+    NavReplyRecord reply;
+    int ok = 0;
+    if (NavGetDefaultDialogCreationOptions(&opt) != noErr) return 0;
+    opt.message = CFSTR("Choose an AcidSolitaire backup to restore:");
+    opt.modality = kWindowModalityAppModal;
+    if (NavCreateGetFileDialog(&opt, NULL, NULL, NULL, NULL, NULL, &dlg) == noErr && NavDialogRun(dlg) == noErr &&
+        NavDialogGetUserAction(dlg) == kNavUserActionOpen && NavDialogGetReply(dlg, &reply) == noErr) {
+        FSRef ref;
+        AEKeyword kw;
+        DescType type;
+        Size size;
+        if (reply.validRecord &&
+            AEGetNthPtr(&reply.selection, 1, typeFSRef, &kw, &type, &ref, sizeof ref, &size) == noErr &&
+            FSGetCatalogInfo(&ref, kFSCatInfoNone, NULL, NULL, spec, NULL) == noErr)
+            ok = 1;
+        NavDisposeReply(&reply);
+    }
+    if (dlg) NavDialogDispose(dlg);
+    return ok;
+#else
+    StandardFileReply reply;
+    StandardGetFile(NULL, -1, NULL, &reply);   /* any file type: a backup copied from a PC may have none */
+    if (!reply.sfGood) return 0;
+    *spec = reply.sfFile;
+    return 1;
+#endif
+}
+
 void CmdExportBackup(void)
 {
-    StandardFileReply reply;
+    FSSpec spec;
+    int replacing = 0;
+    ScriptCode script = smSystemScript;
     Str255 name;
     char cname[40];
     unsigned long secs;
@@ -461,15 +536,14 @@ void CmdExportBackup(void)
     SecondsToDate(secs, &d);
     sprintf(cname, "AcidSolitaire %04d-%02d-%02d.xml", d.year, d.month, d.day);
     CToPStr(cname, name);
-    StandardPutFile("\pSave backup as:", name, &reply);
+    if (!AskSaveFile(name, &spec, &replacing, &script)) { GameRefreshWindow(); return; }
     GameRefreshWindow();
-    if (!reply.sfGood) return;
     BufInit(&b, 65536);
     MakeBackup(&b);
     if (b.failed) { BufFree(&b); Message("There isn't enough memory to make the backup."); return; }
-    if (reply.sfReplacing) FSpDelete(&reply.sfFile);
-    err = FSpCreate(&reply.sfFile, 'ttxt', 'TEXT', reply.sfScript);
-    if (err == noErr || err == dupFNErr) err = FSpOpenDF(&reply.sfFile, fsRdWrPerm, &ref);
+    if (replacing) FSpDelete(&spec);
+    err = FSpCreate(&spec, 'ttxt', 'TEXT', script);
+    if (err == noErr || err == dupFNErr) err = FSpOpenDF(&spec, fsRdWrPerm, &ref);
     if (err == noErr) {
         count = b.len;
         SetEOF(ref, 0);
@@ -662,16 +736,15 @@ static const char *ParseBackup(char *text, long n, Restore *r)
 
 void CmdImportBackup(void)
 {
-    StandardFileReply reply;
+    FSSpec spec;
     short ref, k;
     long size = 0;
     char *text;
     const char *problem;
     static Restore r;
-    StandardGetFile(NULL, -1, NULL, &reply);
+    if (!AskOpenFile(&spec)) { GameRefreshWindow(); return; }
     GameRefreshWindow();
-    if (!reply.sfGood) return;
-    if (FSpOpenDF(&reply.sfFile, fsRdPerm, &ref) != noErr) { Message("The file couldn't be opened."); return; }
+    if (FSpOpenDF(&spec, fsRdPerm, &ref) != noErr) { Message("The file couldn't be opened."); return; }
     GetEOF(ref, &size);
     if (size <= 0 || size > 4L * 1024 * 1024) { FSClose(ref); Message("This isn't an AcidSolitaire backup file."); return; }
     text = (char *)NewPtr(size + 1);
