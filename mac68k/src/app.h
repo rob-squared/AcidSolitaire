@@ -30,13 +30,16 @@ typedef struct {
 extern Settings gSet;
 extern Stats gStats[KIND_COUNT];
 extern Snap gSaved[KIND_COUNT];
+#define MAX_UNFINISHED 200
+extern long gUnfinished[KIND_COUNT][MAX_UNFINISHED];   /* started, unwon game numbers (newest first) */
+extern short gUnfinishedCount[KIND_COUNT];
 extern unsigned char gHasSaved[KIND_COUNT];
 
 void LoadPrefs(void);
 void SavePrefs(void);
 Stats *GetStats(short kind);        /* rolls the "today" figures over at midnight */
-void RecordStart(short kind);
-void RecordWin(short kind, long seconds, long moves, long hints);
+void RecordStart(short kind, long number);
+void RecordWin(short kind, long number, long seconds, long moves, long hints);
 void RecordLoss(short kind, long seconds, long moves, long hints);
 void ResetStats(short kind);
 
@@ -96,6 +99,11 @@ void CmdSetSpiderSuits(short n);
 void CmdSetCardBack(short n);
 void CmdSetBackground(short n);
 void CmdToggleSimple(void);
+void CmdExportBackup(void);
+void CmdImportBackup(void);
+void GameSyncSaved(void);           /* the game in progress -> gSaved */
+void GameReloadAfterRestore(void);
+void GameRefreshWindow(void);       /* put the game back on screen after a dialog */
 void CmdToggle(unsigned char *flag);
 int  GameCanUndo(void);
 int  GameCanRedo(void);

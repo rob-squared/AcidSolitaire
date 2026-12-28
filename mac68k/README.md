@@ -31,9 +31,14 @@ Settings, statistics and each game in progress are saved in *AcidSolitaire Prefs
 - The 5 card backs, the 5 backgrounds (optionally a new one after each win) and simple card faces.
 - Card animation, which can be turned off for slower Macs.
 - A How to Play window.
+- File › Export Backup and Import Backup, in the same XML format as the other versions. A backup moves
+  settings, stats and games in progress between this version and the iPhone, Android, Windows, Linux and web
+  versions. Exported files are SimpleText documents. Import accepts a file of any type, so a backup copied
+  from a PC works too.
 
-Not in this version: backup and restore, the volume slider (Sound is on or off, and the Mac's own volume
-setting applies), and the phone-only features (haptics, VoiceOver/TalkBack labels).
+Not in this version: the volume slider (Sound is on or off, and the Mac's own volume setting applies), photo and
+album backgrounds (a backup that uses one keeps this version's current background), and the phone-only features
+(haptics, VoiceOver/TalkBack labels).
 
 ## Building
 
@@ -62,6 +67,7 @@ It needs Pillow and ffmpeg.
 | `src/gfx.c` | Drawing. Everything is drawn in 256 colours into offscreen buffers, using its own masked blitter, then copied to the window in one CopyBits. That keeps it fast and flicker-free on 68k Macs. |
 | `src/main.c`, `src/help.c` | Menus, the event loop, dialogs, Apple events and the How to Play window. |
 | `src/sound.c`, `src/prefs.c` | Sound Manager playback (3 channels) and the prefs file. |
+| `src/backup.c` | XML backup and restore (see `web/js/backup.js`), with its own small XML reader, JSON reader/writer and base64. |
 | `AcidSolitaire.r` | Menus, dialogs, alerts, version, Finder bundle and memory size. |
 | `tools/make_assets.py` | Converts the shared art to the Mac's standard 256-colour palette, converts the sounds to `'snd '` resources, and writes `Assets.r.in`. |
 
@@ -73,5 +79,6 @@ It needs Pillow and ffmpeg.
 - `test/playscript.c` turns a winning game into the mouse drags and clicks that play it, for driving the real app
   in an emulator.
 - The app was tested in Executor 2000 (it needs no Apple ROM) at 640×480 in 256 colours and at 800×600 in millions
-  of colours: all three games, a complete won game, menus, dialogs, stats, help and saving. It hasn't been run on
+  of colours: all three games, a complete won game, menus, dialogs, stats, help, saving, and backups both ways
+  (an exported backup checked with the web engine, and a backup in the other versions' format imported). It hasn't been run on
   real 68k hardware or under Apple's own Mac OS 8.1 yet.

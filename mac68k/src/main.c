@@ -26,7 +26,7 @@
 
 enum { M_APPLE = 128, M_FILE, M_EDIT, M_GAME, M_OPTIONS, M_BACK = 200, M_BG = 201 };
 enum { I_ABOUT = 1 };
-enum { I_NEW = 1, I_RESTART, I_NUMBER, I_F_SEP1, I_STATS, I_RESETSTATS, I_F_SEP2, I_QUIT };
+enum { I_NEW = 1, I_RESTART, I_NUMBER, I_F_SEP1, I_STATS, I_RESETSTATS, I_F_SEP2, I_EXPORT, I_IMPORT, I_F_SEP3, I_QUIT };
 enum { I_UNDO = 1, I_REDO, I_E_SEP, I_CUT, I_COPY, I_PASTE, I_CLEAR };
 enum { I_SOL = 1, I_FREE, I_SPIDER, I_G_SEP1, I_HINT, I_FIND, I_G_SEP2, I_HELP };
 enum { I_DRAW1 = 1, I_DRAW3, I_O_SEP1, I_SUIT1, I_SUIT2, I_SUIT4, I_O_SEP2, I_AUTO, I_CLICK, I_ANIM, I_SOUND,
@@ -147,6 +147,8 @@ static void DoMenu(long choice)
         case I_NUMBER: CmdPlayNumber(); break;
         case I_STATS: CmdStats(); break;
         case I_RESETSTATS: CmdResetStats(); break;
+        case I_EXPORT: CmdExportBackup(); break;
+        case I_IMPORT: CmdImportBackup(); break;
         case I_QUIT: gQuit = 1; break;
         }
         break;
@@ -191,7 +193,7 @@ static void DoMenu(long choice)
 /* ---------------------------------------------------------------- dialogs */
 /* Puts the game back on screen at once after a dialog closes (no waiting for the update event,
    which a following alert would hold up). */
-static void RefreshMain(void)
+void GameRefreshWindow(void)
 {
     GrafPtr old;
     if (!gWin) return;
@@ -207,7 +209,7 @@ int ConfirmAlert(short alertID)
     int ok;
     InitCursor();
     ok = CautionAlert(alertID, NULL) == 1;
-    RefreshMain();
+    GameRefreshWindow();
     return ok;
 }
 
@@ -227,7 +229,7 @@ int AskText(short dialogID, Str255 text)
     do ModalDialog(NULL, &item); while (item != 1 && item != 2);
     GetDialogItemText(h, text);
     DisposeDialog(d);
-    RefreshMain();
+    GameRefreshWindow();
     return item == 1;
 }
 
@@ -240,7 +242,7 @@ void ShowAbout(void)
     ShowWindow(d);
     do ModalDialog(NULL, &item); while (item != 1);
     DisposeDialog(d);
-    RefreshMain();
+    GameRefreshWindow();
 }
 
 /* ---------------------------------------------------------------- events */

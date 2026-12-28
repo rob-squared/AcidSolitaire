@@ -17,9 +17,11 @@ Settings gSet;
 Stats gStats[KIND_COUNT];
 Snap gSaved[KIND_COUNT];
 unsigned char gHasSaved[KIND_COUNT];
+long gUnfinished[KIND_COUNT][MAX_UNFINISHED];
+short gUnfinishedCount[KIND_COUNT];
 
 #define PREFS_MAGIC 0x41435331L   /* 'ACS1' */
-#define PREFS_VERSION 1
+#define PREFS_VERSION 2
 
 typedef struct {
     long magic;
@@ -28,6 +30,13 @@ typedef struct {
     Stats stats[KIND_COUNT];
     unsigned char hasSaved[KIND_COUNT], pad;
     Snap saved[KIND_COUNT];
+} PrefsV1;
+
+/* Version 2 adds the unfinished game lists (kept for backups) after the version 1 data. */
+typedef struct {
+    PrefsV1 v1;
+    short unfinishedCount[KIND_COUNT], pad2;
+    long unfinished[KIND_COUNT][MAX_UNFINISHED];
 } PrefsFile;
 
 static void Defaults(void)
@@ -43,6 +52,7 @@ static void Defaults(void)
     gSet.randomBg = 1;
     memset(gStats, 0, sizeof gStats);
     memset(gHasSaved, 0, sizeof gHasSaved);
+    memset(gUnfinishedCount, 0, sizeof gUnfinishedCount);
 }
 
 static int PrefsSpec(FSSpec *spec)
@@ -63,12 +73,22 @@ void LoadPrefs(void)
     long count = sizeof f;
     Defaults();
     if (!PrefsSpec(&spec) || FSpOpenDF(&spec, fsRdPerm, &ref) != noErr) return;
-    if (FSRead(ref, &count, &f) == noErr || count == sizeof f) {
-        if (count == sizeof f && f.magic == PREFS_MAGIC && f.version == PREFS_VERSION && f.size == (short)sizeof f) {
+    memset(&f, 0, sizeof f);
+    FSRead(ref, &count, &f);
+    {
+        int v1 = count >= (long)sizeof(PrefsV1) && f.v1.version == 1 && f.v1.size == (short)sizeof(PrefsV1);
+        int v2 = count == (long)sizeof f && f.v1.version == PREFS_VERSION && f.v1.size == (short)sizeof f;
+        if (f.v1.magic == PREFS_MAGIC && (v1 || v2)) {
             short k;
-            gSet = f.set;
-            memcpy(gStats, f.stats, sizeof gStats);
-            for (k = 0; k < KIND_COUNT; k++) { gHasSaved[k] = f.hasSaved[k]; gSaved[k] = f.saved[k]; }
+            gSet = f.v1.set;
+            memcpy(gStats, f.v1.stats, sizeof gStats);
+            for (k = 0; k < KIND_COUNT; k++) { gHasSaved[k] = f.v1.hasSaved[k]; gSaved[k] = f.v1.saved[k]; }
+            if (v2)
+                for (k = 0; k < KIND_COUNT; k++) {
+                    gUnfinishedCount[k] = f.unfinishedCount[k];
+                    if (gUnfinishedCount[k] < 0 || gUnfinishedCount[k] > MAX_UNFINISHED) gUnfinishedCount[k] = 0;
+                    memcpy(gUnfinished[k], f.unfinished[k], sizeof gUnfinished[k]);
+                }
             if (gSet.lastKind < 0 || gSet.lastKind >= KIND_COUNT) gSet.lastKind = 0;
             if (gSet.drawCount != 3) gSet.drawCount = 1;
             if (gSet.spiderSuits != 2 && gSet.spiderSuits != 4) gSet.spiderSuits = 1;
@@ -87,10 +107,14 @@ void SavePrefs(void)
     long count = sizeof f;
     short k;
     memset(&f, 0, sizeof f);
-    f.magic = PREFS_MAGIC; f.version = PREFS_VERSION; f.size = (short)sizeof f;
-    f.set = gSet;
-    memcpy(f.stats, gStats, sizeof gStats);
-    for (k = 0; k < KIND_COUNT; k++) { f.hasSaved[k] = gHasSaved[k]; f.saved[k] = gSaved[k]; }
+    f.v1.magic = PREFS_MAGIC; f.v1.version = PREFS_VERSION; f.v1.size = (short)sizeof f;
+    f.v1.set = gSet;
+    memcpy(f.v1.stats, gStats, sizeof gStats);
+    for (k = 0; k < KIND_COUNT; k++) {
+        f.v1.hasSaved[k] = gHasSaved[k]; f.v1.saved[k] = gSaved[k];
+        f.unfinishedCount[k] = gUnfinishedCount[k];
+        memcpy(f.unfinished[k], gUnfinished[k], sizeof gUnfinished[k]);
+    }
     if (!PrefsSpec(&spec)) return;
     FSpCreate(&spec, 'ACDS', 'pref', smSystemScript);
     if (FSpOpenDF(&spec, fsRdWrPerm, &ref) != noErr) return;
@@ -117,15 +141,30 @@ Stats *GetStats(short kind)
     return s;
 }
 
-void RecordStart(short kind)
+static void RemoveUnfinished(short kind, long number)
+{
+    short i, j = 0;
+    for (i = 0; i < gUnfinishedCount[kind]; i++)
+        if (gUnfinished[kind][i] != number) gUnfinished[kind][j++] = gUnfinished[kind][i];
+    gUnfinishedCount[kind] = j;
+}
+
+void RecordStart(short kind, long number)
 {
     Stats *s = GetStats(kind);
     s->played++; s->todayPlayed++;
+    /* newest first, at most 200, like the other versions */
+    RemoveUnfinished(kind, number);
+    if (gUnfinishedCount[kind] == MAX_UNFINISHED) gUnfinishedCount[kind]--;
+    memmove(&gUnfinished[kind][1], &gUnfinished[kind][0], gUnfinishedCount[kind] * sizeof(long));
+    gUnfinished[kind][0] = number;
+    gUnfinishedCount[kind]++;
 }
 
-void RecordWin(short kind, long seconds, long moves, long hints)
+void RecordWin(short kind, long number, long seconds, long moves, long hints)
 {
     Stats *s = GetStats(kind);
+    RemoveUnfinished(kind, number);
     s->won++; s->todayWon++; s->currentWinStreak++;
     if (s->currentWinStreak > s->bestWinStreak) s->bestWinStreak = s->currentWinStreak;
     s->currentLoseStreak = 0;

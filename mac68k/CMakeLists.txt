@@ -21,6 +21,7 @@ add_application(AcidSolitaire
     src/sound.c
     src/prefs.c
     src/help.c
+    src/backup.c
     AcidSolitaire.r
     ${CMAKE_CURRENT_BINARY_DIR}/Assets.r
 )

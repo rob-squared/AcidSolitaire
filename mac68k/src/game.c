@@ -540,7 +540,7 @@ static void CheckWin(void)
     if (!IsWon(&gBoard) || gBoard.finished) return;
     FlushTime();
     gBoard.finished = 1;
-    RecordWin(gBoard.kind, gBoard.elapsed / 60, gBoard.moveCount, gBoard.hintsUsed);
+    RecordWin(gBoard.kind, gBoard.gameNumber, gBoard.elapsed / 60, gBoard.moveCount, gBoard.hintsUsed);
     ClearUndo();
     PlaySnd(SND_WIN);
     sOverlay = OV_WIN;
@@ -632,7 +632,7 @@ static void Commit(const Board *before, const Layout *beforeL, short sound, cons
     PushUndo(before);
     sRedoCount = 0;
     FlushTime();
-    if (!before->started && gBoard.started) RecordStart(gBoard.kind);
+    if (!before->started && gBoard.started) RecordStart(gBoard.kind, gBoard.gameNumber);
     if (sound) PlaySnd(sound);
     ComputeLayout(&gBoard, &gL);
     if (m) AnimateMove(before, beforeL, m, had);
@@ -1116,6 +1116,34 @@ void CmdToggle(unsigned char *flag)
     *flag = (unsigned char)!*flag;
     MarkDirty();
     if (flag == &gSet.autoMove && *flag) RunAutoMoves();
+}
+
+/* ---------------------------------------------------------------- backups */
+void GameSyncSaved(void)
+{
+    FlushTime();
+    SaveCurrent();
+}
+
+void GameReloadAfterRestore(void)
+{
+    Str255 t;
+    CancelTimers(T_AUTOSTEP);
+    ClearHighlights();
+    if (!gHasSaved[gSet.lastKind] || !UnpackBoard(&gSaved[gSet.lastKind], &gBoard)) Fresh(gSet.lastKind, 0);
+    ClearUndo();
+    sOverlay = gBoard.finished ? OV_WIN : OV_NONE;
+    sFact = -1;
+    sResumeAt = Now();
+    sMovesStatus = MS_NORMAL;
+    UpdateMovesStatus(0);
+    GfxLoadBackground(gSet.background);
+    GfxUseKind(gBoard.kind);
+    CToPStr(kKindTitle[gBoard.kind], t);
+    SetWTitle(gWin, t);
+    SaveCurrent();
+    MarkDirty();
+    GameRedraw();
 }
 
 /* ---------------------------------------------------------------- lifecycle */

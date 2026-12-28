@@ -15,7 +15,7 @@ resource 'MENU' (128) {
 };
 
 resource 'MENU' (129) {
-    129, textMenuProc, 0x7FFFFFB7, enabled, "File",
+    129, textMenuProc, 0x7FFFFDB7, enabled, "File",
     {
         "New Game", noIcon, "N", noMark, plain;
         "Restart Game", noIcon, "R", noMark, plain;
@@ -23,6 +23,9 @@ resource 'MENU' (129) {
         "-", noIcon, noKey, noMark, plain;
         "Statistics\0xC9", noIcon, "I", noMark, plain;
         "Reset Statistics\0xC9", noIcon, noKey, noMark, plain;
+        "-", noIcon, noKey, noMark, plain;
+        "Export Backup\0xC9", noIcon, "E", noMark, plain;
+        "Import Backup\0xC9", noIcon, noKey, noMark, plain;
         "-", noIcon, noKey, noMark, plain;
         "Quit", noIcon, "Q", noMark, plain;
     }
@@ -131,6 +134,19 @@ resource 'ALRT' (134) { { 0, 0, 110, 380 }, 134, { OK, visible, sound1; OK, visi
 resource 'DITL' (134) { {
     { 78, 290, 98, 368 }, Button { enabled, "Quit" };
     { 12, 72, 66, 368 }, StaticText { disabled, "AcidSolitaire needs a Macintosh with colour (System 7 or later with 32-bit Color QuickDraw)." };
+} };
+
+resource 'ALRT' (135) { { 0, 0, 110, 380 }, 135, { OK, visible, silent; OK, visible, silent; OK, visible, silent; OK, visible, silent }, alertPositionMainScreen };
+resource 'DITL' (135) { {
+    { 78, 290, 98, 368 }, Button { enabled, "OK" };
+    { 12, 72, 66, 368 }, StaticText { disabled, "^0" };
+} };
+
+resource 'ALRT' (136) { { 0, 0, 120, 380 }, 136, { OK, visible, sound1; OK, visible, sound1; OK, visible, sound1; OK, visible, sound1 }, alertPositionMainScreen };
+resource 'DITL' (136) { {
+    { 88, 290, 108, 368 }, Button { enabled, "Restore" };
+    { 88, 200, 108, 278 }, Button { enabled, "Cancel" };
+    { 12, 72, 76, 368 }, StaticText { disabled, "Restore this backup? It replaces your settings, statistics and the games in progress that it includes." };
 } };
 
 /* ---------------------------------------------------------------- dialogs */
