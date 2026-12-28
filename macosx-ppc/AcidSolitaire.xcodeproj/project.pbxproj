@@ -1,0 +1,269 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 44;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		31C3358A14C8B9B8AD50EDA3 /* main.c in Sources */ = {isa = PBXBuildFile; fileRef = E1D07FA0A5516AAAB2FA188C /* main.c */; };
+		8EA54570D78951AE89C17DA3 /* game.c in Sources */ = {isa = PBXBuildFile; fileRef = 1DC19475C67902788D1E2013 /* game.c */; };
+		7294ADB0D81DE01D3C6BEBA2 /* gfx.c in Sources */ = {isa = PBXBuildFile; fileRef = 3B33CD69432303215B8015FF /* gfx.c */; };
+		A6D81D13278A950993138D89 /* engine.c in Sources */ = {isa = PBXBuildFile; fileRef = B601D5DA3966AE2D3E122428 /* engine.c */; };
+		5995FC782A3CD4C41CC4EFA9 /* layout.c in Sources */ = {isa = PBXBuildFile; fileRef = ED00B5F65F3BD73E4E8C0BEF /* layout.c */; };
+		F7B12E38008095AD4326E4E3 /* sound.c in Sources */ = {isa = PBXBuildFile; fileRef = D26F099ED086713B13030C35 /* sound.c */; };
+		6A702F7899836078D31B85CD /* prefs.c in Sources */ = {isa = PBXBuildFile; fileRef = C527D2E42EF6AC423C50966A /* prefs.c */; };
+		E9E49F29E901837FFE7E71C9 /* help.c in Sources */ = {isa = PBXBuildFile; fileRef = 75E0EB9D48781EA94290248C /* help.c */; };
+		BCCBCD54E42F6CE5ED5E8B94 /* backup.c in Sources */ = {isa = PBXBuildFile; fileRef = DEEB2D9EA06F2FFFAF6FA86A /* backup.c */; };
+		CBD5299AE8E1BA4E63422015 /* AcidSolitaire.rsrc in Resources */ = {isa = PBXBuildFile; fileRef = C334413BA3E002EC5FFCB0C1; };
+		3B418BE222FE8758A753C3AE /* AcidSolitaire.icns in Resources */ = {isa = PBXBuildFile; fileRef = AFCBAB69687307F4E4E0DBC5; };
+		7EC89334446F9879BB61EF5C /* Carbon.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 572C135CC40A7CDAE7548712; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		E1D07FA0A5516AAAB2FA188C /* main.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; name = main.c; path = ../mac68k/src/main.c; sourceTree = SOURCE_ROOT; };
+		1DC19475C67902788D1E2013 /* game.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; name = game.c; path = ../mac68k/src/game.c; sourceTree = SOURCE_ROOT; };
+		3B33CD69432303215B8015FF /* gfx.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; name = gfx.c; path = ../mac68k/src/gfx.c; sourceTree = SOURCE_ROOT; };
+		B601D5DA3966AE2D3E122428 /* engine.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; name = engine.c; path = ../mac68k/src/engine.c; sourceTree = SOURCE_ROOT; };
+		ED00B5F65F3BD73E4E8C0BEF /* layout.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; name = layout.c; path = ../mac68k/src/layout.c; sourceTree = SOURCE_ROOT; };
+		D26F099ED086713B13030C35 /* sound.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; name = sound.c; path = ../mac68k/src/sound.c; sourceTree = SOURCE_ROOT; };
+		C527D2E42EF6AC423C50966A /* prefs.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; name = prefs.c; path = ../mac68k/src/prefs.c; sourceTree = SOURCE_ROOT; };
+		75E0EB9D48781EA94290248C /* help.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; name = help.c; path = ../mac68k/src/help.c; sourceTree = SOURCE_ROOT; };
+		DEEB2D9EA06F2FFFAF6FA86A /* backup.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; name = backup.c; path = ../mac68k/src/backup.c; sourceTree = SOURCE_ROOT; };
+		1482942287A773DB0575654A /* app.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = app.h; path = ../mac68k/src/app.h; sourceTree = SOURCE_ROOT; };
+		82659F1E3646F4BFC5A6E700 /* engine.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = engine.h; path = ../mac68k/src/engine.h; sourceTree = SOURCE_ROOT; };
+		C32674D56FBC2F9C817D289E /* layout.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = layout.h; path = ../mac68k/src/layout.h; sourceTree = SOURCE_ROOT; };
+		F3ED836F1D9B57E9E51E7680 /* machdr.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = machdr.h; path = ../mac68k/src/machdr.h; sourceTree = SOURCE_ROOT; };
+		C334413BA3E002EC5FFCB0C1 /* Resources/AcidSolitaire.rsrc */ = {isa = PBXFileReference; lastKnownFileType = file; name = AcidSolitaire.rsrc; path = Resources/AcidSolitaire.rsrc; sourceTree = SOURCE_ROOT; };
+		AFCBAB69687307F4E4E0DBC5 /* Resources/AcidSolitaire.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; name = AcidSolitaire.icns; path = Resources/AcidSolitaire.icns; sourceTree = SOURCE_ROOT; };
+		D8FA987CD63953BFE54CC343 /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = SOURCE_ROOT; };
+		572C135CC40A7CDAE7548712 /* Carbon.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Carbon.framework; path = /System/Library/Frameworks/Carbon.framework; sourceTree = "<absolute>"; };
+		F5BF48AA40CAD7891EB709FC /* AcidSolitaire.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AcidSolitaire.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		54E8AA43A04EFB5B5DEBD041 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7EC89334446F9879BB61EF5C /* Carbon.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		B19911C44BD755AB4F173858 /* AcidSolitaire */ = {
+			isa = PBXGroup;
+			children = (
+				CA452AC6DB53E1C10D6D7F5F,
+				36DD8FEC2A722EA27EAAF5D5,
+				FCC647F68DE5A5F8E3AAF6DC,
+				3936A56E033FE156B0D38F79,
+			);
+			name = AcidSolitaire;
+			sourceTree = "<group>";
+		};
+		CA452AC6DB53E1C10D6D7F5F /* "Shared C code (mac68k/src)" */ = {
+			isa = PBXGroup;
+			children = (
+				E1D07FA0A5516AAAB2FA188C,
+				1DC19475C67902788D1E2013,
+				3B33CD69432303215B8015FF,
+				B601D5DA3966AE2D3E122428,
+				ED00B5F65F3BD73E4E8C0BEF,
+				D26F099ED086713B13030C35,
+				C527D2E42EF6AC423C50966A,
+				75E0EB9D48781EA94290248C,
+				DEEB2D9EA06F2FFFAF6FA86A,
+				1482942287A773DB0575654A,
+				82659F1E3646F4BFC5A6E700,
+				C32674D56FBC2F9C817D289E,
+				F3ED836F1D9B57E9E51E7680,
+			);
+			name = "Shared C code (mac68k/src)";
+			sourceTree = "<group>";
+		};
+		36DD8FEC2A722EA27EAAF5D5 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				C334413BA3E002EC5FFCB0C1,
+				AFCBAB69687307F4E4E0DBC5,
+				D8FA987CD63953BFE54CC343,
+			);
+			name = Resources;
+			sourceTree = "<group>";
+		};
+		FCC647F68DE5A5F8E3AAF6DC /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				572C135CC40A7CDAE7548712,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		3936A56E033FE156B0D38F79 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				F5BF48AA40CAD7891EB709FC,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		42AEFBAE01D2DFD981F7DA7D /* AcidSolitaire */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 2080502859FB363E8EF65FF2 /* Build configuration list for PBXNativeTarget "AcidSolitaire" */;
+			buildPhases = (
+				D35441678F4E92018E639BC5 /* Resources */,
+				7C0010B090EBC80AE5972A29 /* Sources */,
+				54E8AA43A04EFB5B5DEBD041 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = AcidSolitaire;
+			productInstallPath = "$(HOME)/Applications";
+			productName = AcidSolitaire;
+			productReference = F5BF48AA40CAD7891EB709FC /* AcidSolitaire.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		46F86FAA6BBF9AC94A7E4595 /* Project object */ = {
+			isa = PBXProject;
+			buildConfigurationList = 2D6CADEF21B99EA5E890ABE8 /* Build configuration list for PBXProject "AcidSolitaire" */;
+			compatibilityVersion = "Xcode 3.0";
+			hasScannedForEncodings = 1;
+			mainGroup = B19911C44BD755AB4F173858 /* AcidSolitaire */;
+			productRefGroup = 3936A56E033FE156B0D38F79 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				42AEFBAE01D2DFD981F7DA7D /* AcidSolitaire */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		D35441678F4E92018E639BC5 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CBD5299AE8E1BA4E63422015 /* AcidSolitaire.rsrc in Resources */,
+				3B418BE222FE8758A753C3AE /* AcidSolitaire.icns in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		7C0010B090EBC80AE5972A29 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				31C3358A14C8B9B8AD50EDA3 /* main.c in Sources */,
+				8EA54570D78951AE89C17DA3 /* game.c in Sources */,
+				7294ADB0D81DE01D3C6BEBA2 /* gfx.c in Sources */,
+				A6D81D13278A950993138D89 /* engine.c in Sources */,
+				5995FC782A3CD4C41CC4EFA9 /* layout.c in Sources */,
+				F7B12E38008095AD4326E4E3 /* sound.c in Sources */,
+				6A702F7899836078D31B85CD /* prefs.c in Sources */,
+				E9E49F29E901837FFE7E71C9 /* help.c in Sources */,
+				BCCBCD54E42F6CE5ED5E8B94 /* backup.c in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		165495C0B9663EB30AC8E550 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = "ppc i386";
+				SDKROOT = "$(DEVELOPER_SDK_DIR)/MacOSX10.4u.sdk";
+				MACOSX_DEPLOYMENT_TARGET = 10.4;
+				GCC_VERSION = 4.0;
+				GCC_C_LANGUAGE_STANDARD = gnu99;
+				GCC_ENABLE_PASCAL_STRINGS = YES;
+				GCC_WARN_ABOUT_DEPRECATED_FUNCTIONS = NO;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				PREBINDING = NO;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				ONLY_ACTIVE_ARCH = YES;
+			};
+			name = Debug;
+		};
+		D9A39269A0F3B8412528A512 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = "ppc i386";
+				SDKROOT = "$(DEVELOPER_SDK_DIR)/MacOSX10.4u.sdk";
+				MACOSX_DEPLOYMENT_TARGET = 10.4;
+				GCC_VERSION = 4.0;
+				GCC_C_LANGUAGE_STANDARD = gnu99;
+				GCC_ENABLE_PASCAL_STRINGS = YES;
+				GCC_WARN_ABOUT_DEPRECATED_FUNCTIONS = NO;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				PREBINDING = NO;
+				GCC_OPTIMIZATION_LEVEL = s;
+				ONLY_ACTIVE_ARCH = NO;
+			};
+			name = Release;
+		};
+		D2900E033703795C4087D36C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = Info.plist;
+				PRODUCT_NAME = AcidSolitaire;
+				WRAPPER_EXTENSION = app;
+				INSTALL_PATH = "$(HOME)/Applications";
+				COPY_PHASE_STRIP = NO;
+				GCC_DYNAMIC_NO_PIC = NO;
+			};
+			name = Debug;
+		};
+		3EAA8445DEDFFBBE7EF8DB9B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = Info.plist;
+				PRODUCT_NAME = AcidSolitaire;
+				WRAPPER_EXTENSION = app;
+				INSTALL_PATH = "$(HOME)/Applications";
+				COPY_PHASE_STRIP = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		2D6CADEF21B99EA5E890ABE8 /* Build configuration list for PBXProject "AcidSolitaire" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				165495C0B9663EB30AC8E550 /* Debug */,
+				D9A39269A0F3B8412528A512 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		2080502859FB363E8EF65FF2 /* Build configuration list for PBXNativeTarget "AcidSolitaire" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D2900E033703795C4087D36C /* Debug */,
+				3EAA8445DEDFFBBE7EF8DB9B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 46F86FAA6BBF9AC94A7E4595 /* Project object */;
+}

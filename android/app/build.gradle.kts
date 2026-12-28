@@ -12,7 +12,7 @@ android {
         applicationId = "com.robsquared.acidsolitaire"
         minSdk = 29
         targetSdk = 36
-        versionCode = 85
+        versionCode = 86
         versionName = "1.3"
     }
 
