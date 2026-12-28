@@ -44,3 +44,10 @@ __pycache__/
 *.msixbundle
 *.msixupload
 *.pfx
+
+# ---- 68k Macintosh (Retro68)
+mac68k/build/
+mac68k/dist/
+mac68k/test/engine_test
+mac68k/test/playscript
+mac68k/test/*.txt
