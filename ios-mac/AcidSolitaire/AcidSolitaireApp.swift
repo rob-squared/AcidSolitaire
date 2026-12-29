@@ -2,6 +2,8 @@ import SwiftUI
 
 @main
 struct AcidSolitaireApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+
     var body: some Scene {
         WindowGroup {
             RootView()
@@ -61,6 +63,29 @@ struct RootView: View {
             if phase == .active { game.resume() } else { game.pause() }
         }
     }
+}
+
+/// On the Mac, makes sure there's always a game window. After a crash, macOS can relaunch the app with its
+/// saved window thrown away and no new one made, leaving only the menu bar (File > New Window was the way out).
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication,
+                     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        #if targetEnvironment(macCatalyst)
+        NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
+            Self.ensureWindow()
+        }
+        // Give a restored window time to appear before deciding there isn't one.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { Self.ensureWindow() }
+        #endif
+        return true
+    }
+
+    #if targetEnvironment(macCatalyst)
+    private static func ensureWindow() {
+        guard UIApplication.shared.connectedScenes.isEmpty else { return }
+        UIApplication.shared.requestSceneSessionActivation(nil, userActivity: nil, options: nil, errorHandler: nil)
+    }
+    #endif
 }
 
 /// On the Mac, give the window a sensible minimum size and a title.

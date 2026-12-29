@@ -35,17 +35,25 @@ final class SoundManager {
     private var nextVoice = 0
     private var buffers: [SoundEffect: AVAudioPCMBuffer] = [:]
     private var ready = false
+    /// Set when the audio hardware changed under us (sleep/wake, a new output device, an interruption):
+    /// the player connections are rebuilt before the next sound.
+    private var needsRebuild = false
 
     private init() {
         queue.async { self.setUp() }
-        // Restart after a phone call, Siri, or a headphone/route change stops the engine.
+        // A phone call, Siri, a headphone/route change, or a Mac going to sleep stops the engine and can
+        // invalidate its connections. Rebuild them before the next sound (playing on a stale graph throws an
+        // Objective-C exception, which crashed the Mac app after sleep/wake; see SafeAudio.m).
         let nc = NotificationCenter.default
         nc.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: nil) { [weak self] _ in
-            self?.queue.async { self?.startEngine() }
+            self?.queue.async { self?.needsRebuild = true }
         }
         nc.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: nil) { [weak self] note in
             let type = (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt).flatMap(AVAudioSession.InterruptionType.init)
-            if type == .ended { self?.queue.async { self?.startEngine() } }
+            if type == .ended { self?.queue.async { self?.needsRebuild = true } }
+        }
+        nc.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: nil) { [weak self] _ in
+            self?.queue.async { self?.needsRebuild = true }
         }
     }
 
@@ -74,7 +82,15 @@ final class SoundManager {
     private func startEngine() {
         guard !engine.isRunning else { return }
         try? AVAudioSession.sharedInstance().setActive(true)
-        try? engine.start()
+        _ = ACSStartEngine(engine)
+    }
+
+    /// Stops the engine, reconnects every voice, and starts it again.
+    private func rebuild() {
+        needsRebuild = false
+        ACSStopEngine(engine)
+        if !ACSReconnect(engine, voices + [musicVoice], format) { needsRebuild = true; return }
+        startEngine()
     }
 
     /// Reads a .caf into memory, converting it to the engine's format if it isn't already.
@@ -110,7 +126,7 @@ final class SoundManager {
 
     private func start(_ effect: SoundEffect, volume v: Float) {
         guard ready, v > 0.001, let buffer = buffers[effect] else { return }
-        if !engine.isRunning { startEngine() }
+        if needsRebuild { rebuild() } else if !engine.isRunning { startEngine() }
         guard engine.isRunning else { return }
         let voice: AVAudioPlayerNode
         switch effect {
@@ -120,9 +136,7 @@ final class SoundManager {
             voice = voices[nextVoice]
             nextVoice = (nextVoice + 1) % voices.count
         }
-        voice.stop()
-        voice.volume = v
-        voice.scheduleBuffer(buffer, at: nil, options: [], completionHandler: nil)
-        voice.play()
+        // If AVFoundation refuses anyway, skip this sound and rebuild before the next one.
+        if !ACSPlayBuffer(voice, buffer, v) { needsRebuild = true }
     }
 }
