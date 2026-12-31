@@ -2,7 +2,9 @@ import Foundation
 import Combine
 
 enum WallpaperMode: String, CaseIterable {
-    case builtin, photo, album
+    /// `folder` is a folder of pictures on the Mac (like the Windows version). Backups store it as "album",
+    /// the shared format's name for a set of pictures to pick from.
+    case builtin, photo, album, folder
 }
 
 struct BuiltinWallpaper: Identifiable {
@@ -53,6 +55,14 @@ final class AppSettings: ObservableObject {
     @Published var builtinWallpaper: String { didSet { save("builtinWallpaper", builtinWallpaper) } }
     @Published var albumIdentifier: String { didSet { save("albumIdentifier", albumIdentifier) } }
     @Published var albumTitle: String { didSet { save("albumTitle", albumTitle) } }
+    /// Mac: the chosen pictures folder, its name, and a security-scoped bookmark that keeps the sandboxed app's
+    /// permission to read it after a relaunch.
+    @Published var folderPath: String { didSet { save("folderPath", folderPath) } }
+    @Published var folderTitle: String { didSet { save("folderTitle", folderTitle) } }
+    var folderBookmark: Data? {
+        get { defaults.data(forKey: "folderBookmark") }
+        set { defaults.set(newValue, forKey: "folderBookmark") }
+    }
     @Published var randomWallpaperOnWin: Bool { didSet { save("randomWallpaperOnWin", randomWallpaperOnWin) } }
     @Published var lastKind: GameKind { didSet { save("lastKind", lastKind.rawValue) } }
     /// iPhone/iPad: show the system status bar (time, battery) above the game, like the original.
@@ -74,6 +84,8 @@ final class AppSettings: ObservableObject {
             "builtinWallpaper": BuiltinWallpaper.defaultID,
             "albumIdentifier": "",
             "albumTitle": "",
+            "folderPath": "",
+            "folderTitle": "",
             "randomWallpaperOnWin": false,
             "lastKind": GameKind.solitaire.rawValue,
             "showStatusBar": true,
@@ -90,6 +102,8 @@ final class AppSettings: ObservableObject {
         builtinWallpaper = BuiltinWallpaper.canonical(d.string(forKey: "builtinWallpaper") ?? BuiltinWallpaper.defaultID)
         albumIdentifier = d.string(forKey: "albumIdentifier") ?? ""
         albumTitle = d.string(forKey: "albumTitle") ?? ""
+        folderPath = d.string(forKey: "folderPath") ?? ""
+        folderTitle = d.string(forKey: "folderTitle") ?? ""
         randomWallpaperOnWin = d.bool(forKey: "randomWallpaperOnWin")
         lastKind = GameKind(rawValue: d.string(forKey: "lastKind") ?? "") ?? .solitaire
         showStatusBar = d.bool(forKey: "showStatusBar")
@@ -112,10 +126,10 @@ final class AppSettings: ObservableObject {
             "cardBack": cardBack.rawValue,
             "tapToMove": String(tapToMove),
             "autoMoveToFoundation": String(autoMoveToFoundation),
-            "wallpaperMode": wallpaperMode.rawValue,
+            "wallpaperMode": wallpaperMode == .folder ? WallpaperMode.album.rawValue : wallpaperMode.rawValue,
             "builtinWallpaper": builtinWallpaper,
-            "albumIdentifier": albumIdentifier,
-            "albumTitle": albumTitle,
+            "albumIdentifier": wallpaperMode == .folder ? folderPath : albumIdentifier,
+            "albumTitle": wallpaperMode == .folder ? folderTitle : albumTitle,
             "randomWallpaperOnWin": String(randomWallpaperOnWin),
             "lastKind": lastKind.rawValue,
             "showStatusBar": String(showStatusBar),

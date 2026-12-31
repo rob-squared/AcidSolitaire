@@ -1,5 +1,6 @@
 import Photos
 import UIKit
+import UniformTypeIdentifiers
 
 struct PhotoAlbum: Identifiable {
     let id: String          // PHAssetCollection.localIdentifier
@@ -19,6 +20,7 @@ final class WallpaperManager: ObservableObject {
 
     private let settings = AppSettings.shared
     private var lastAssetID: String?
+    private var lastFileName: String?
 
     private nonisolated static var fileURL: URL {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -64,6 +66,28 @@ final class WallpaperManager: ObservableObject {
         _ = await shuffleFromAlbum()
     }
 
+    /// Uses a folder of pictures (including sub-folders), as chosen in the folder picker. Returns how many
+    /// pictures it holds; 0 leaves the current background alone.
+    @discardableResult
+    func useFolder(_ url: URL) async -> Int {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        let count = await Task.detached(priority: .userInitiated) { Self.pictures(in: url).count }.value
+        guard count > 0 else { return 0 }
+        #if targetEnvironment(macCatalyst)
+        let options: URL.BookmarkCreationOptions = [.withSecurityScope]
+        #else
+        let options: URL.BookmarkCreationOptions = []
+        #endif
+        settings.folderBookmark = try? url.bookmarkData(options: options, includingResourceValuesForKeys: nil, relativeTo: nil)
+        settings.folderPath = url.path
+        settings.folderTitle = url.lastPathComponent
+        settings.wallpaperMode = .folder
+        lastFileName = nil
+        _ = await shuffleFromFolder()
+        return count
+    }
+
     /// Called after every win.
     func randomizeForWin() async {
         guard settings.randomWallpaperOnWin else { return }
@@ -75,6 +99,8 @@ final class WallpaperManager: ObservableObject {
         switch settings.wallpaperMode {
         case .album:
             _ = await shuffleFromAlbum()
+        case .folder:
+            _ = await shuffleFromFolder()
         case .builtin:
             let others = BuiltinWallpaper.all.filter { $0.id != settings.builtinWallpaper }
             if let pick = others.randomElement() { settings.builtinWallpaper = pick.id }
@@ -142,6 +168,74 @@ final class WallpaperManager: ObservableObject {
         isLoading = true
         defer { isLoading = false }
         guard let image = await Self.requestImage(asset, size: Self.targetSize) else { return false }
+        store(image)
+        return true
+    }
+
+    // MARK: - Folder of pictures
+
+    private nonisolated static let pictureExtensions: Set<String> = ["jpg", "jpeg", "png", "heic", "heif", "gif", "bmp", "tif", "tiff", "webp"]
+
+    /// Every picture in the folder and its sub-folders (hidden files skipped).
+    private nonisolated static func pictures(in folder: URL) -> [URL] {
+        guard let walker = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: [.isRegularFileKey],
+                                                          options: [.skipsHiddenFiles, .skipsPackageDescendants]) else { return [] }
+        var out: [URL] = []
+        for case let url as URL in walker where pictureExtensions.contains(url.pathExtension.lowercased()) {
+            out.append(url)
+            if out.count >= 20_000 { break }   // plenty to choose from, without walking a whole disk
+        }
+        return out
+    }
+
+    /// The saved folder, with the sandbox permission from its bookmark (renewed if macOS says it's stale).
+    private func resolvedFolder() -> URL? {
+        guard let data = settings.folderBookmark else { return nil }
+        #if targetEnvironment(macCatalyst)
+        let options: URL.BookmarkResolutionOptions = [.withSecurityScope]
+        #else
+        let options: URL.BookmarkResolutionOptions = []
+        #endif
+        var stale = false
+        guard let url = try? URL(resolvingBookmarkData: data, options: options, relativeTo: nil, bookmarkDataIsStale: &stale) else { return nil }
+        if stale {
+            let scoped = url.startAccessingSecurityScopedResource()
+            #if targetEnvironment(macCatalyst)
+            let create: URL.BookmarkCreationOptions = [.withSecurityScope]
+            #else
+            let create: URL.BookmarkCreationOptions = []
+            #endif
+            if let fresh = try? url.bookmarkData(options: create, includingResourceValuesForKeys: nil, relativeTo: nil) {
+                settings.folderBookmark = fresh
+            }
+            if scoped { url.stopAccessingSecurityScopedResource() }
+        }
+        return url
+    }
+
+    private func shuffleFromFolder() async -> Bool {
+        guard let folder = resolvedFolder() else { return false }
+        isLoading = true
+        defer { isLoading = false }
+        let avoid = lastFileName
+        let picked = await Task.detached(priority: .userInitiated) { () -> (String, UIImage)? in
+            let scoped = folder.startAccessingSecurityScopedResource()
+            defer { if scoped { folder.stopAccessingSecurityScopedResource() } }
+            var files = Self.pictures(in: folder)
+            if files.count > 1, let avoid { files.removeAll { $0.path == avoid } }
+            // A file that won't open (not really a picture, or still in the cloud) is skipped for another.
+            for _ in 0..<5 {
+                guard let url = files.randomElement() else { return nil }
+                if let data = try? Data(contentsOf: url), let full = UIImage(data: data) {
+                    let image = full.preparingThumbnail(of: Self.fitting(full.size)) ?? full
+                    return (url.path, image)
+                }
+                files.removeAll { $0 == url }
+            }
+            return nil
+        }.value
+        guard let (path, image) = picked else { return false }
+        lastFileName = path
         store(image)
         return true
     }

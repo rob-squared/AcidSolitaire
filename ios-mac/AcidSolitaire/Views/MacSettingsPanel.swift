@@ -23,6 +23,7 @@ struct MacSettingsPanel: View {
     @State private var showAllUnfinished = false
     @State private var photoItem: PhotosPickerItem?
     @State private var showAlbums = false
+    @State private var showFolderPicker = false
     @State private var volumeBeforeMute = 0.8
     @State private var showExporter = false
     @State private var showImporter = false
@@ -193,6 +194,20 @@ struct MacSettingsPanel: View {
                 divider
                 row { link("Choose an Album…") { showAlbums = true } }
                 divider
+                row {
+                    // Its own file importer, on this row: two on the same view (the backup one is on the page)
+                    // can stop one of them from opening.
+                    link("Choose a Folder…") { showFolderPicker = true }
+                        .fileImporter(isPresented: $showFolderPicker, allowedContentTypes: [.folder]) { result in
+                            guard case .success(let url) = result else { return }
+                            Task {
+                                if await wallpaper.useFolder(url) == 0 {
+                                    message = "There are no pictures in \"\(url.lastPathComponent)\" (JPEG, PNG, HEIC, GIF, TIFF, BMP or WebP)."
+                                }
+                            }
+                        }
+                }
+                divider
                 row { Text(sourceText).foregroundStyle(Look.secondary) }
                 divider
                 row { switchRow("New Random Background on Win", isOn: $settings.randomWallpaperOnWin) }
@@ -200,7 +215,7 @@ struct MacSettingsPanel: View {
                 row { link("Shuffle Now") { Task { await wallpaper.shuffle() } }.disabled(settings.wallpaperMode == .photo) }
             }
             .padding(.top, 10)
-            footnote("Choose an album and the background is picked at random from its photos.")
+            footnote("Choose a Photos album or a folder on your Mac, and the background is picked at random from its pictures (a folder's sub-folders count too).")
 
             sectionHeader("Game Sound")
             group { row { volumeRow } }
@@ -360,6 +375,7 @@ struct MacSettingsPanel: View {
         case .builtin: return "Using a built-in background."
         case .photo: return "Using a photo you chose."
         case .album: return "Using album: \(settings.albumTitle)"
+        case .folder: return "Using folder: \(settings.folderTitle)"
         }
     }
 
